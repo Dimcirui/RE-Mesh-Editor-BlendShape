@@ -252,7 +252,7 @@ class OBJECT_PT_MDFMaterialPropertyListPanel(Panel):
 		col2 = split.column()
 		col2.label(text = f"{T('Property Count')}: {str(len(obj.re_mdf_material.propertyList_items))}")
 		matched = profileForMaterial(re_mdf_material,context)
-		if matched and matched.profiles:
+		if matched:
 			col2.label(text = f"{profileText('profile')}: {matched.title()}",icon = "INFO")
 		col2.template_list(
 			listtype_name = "MESH_UL_MDFPropertyList", 

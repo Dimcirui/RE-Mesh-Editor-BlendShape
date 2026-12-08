@@ -92,9 +92,31 @@ def main():
 		profiles._matchCache.clear()
 	print("PASS main profiles take precedence; the dictionary fills the rest", flush=True)
 
-	re4 = profiles.matchProfile("RE4", ["LIL_Auto_LightDir", "LIL_Shadow1Border", "BaseColor"])
-	assert re4 is not None and "wilds_common" not in [p["id"] for p in re4.profiles]
-	print("PASS RE4 profiles are unaffected", flush=True)
+	re4 = profiles.matchProfile("RE4", ["LIL_Auto_LightDir", "LIL_ShadowStrength", "BaseColor"])
+	assert re4 is not None and re4.main["id"] == "liltoon_v2", re4.main and re4.main["id"]
+	assert "wilds_common" not in [p["id"] for p in re4.profiles]
+	print("PASS RE4 profiles keep the game's own main profile", flush=True)
+
+	# vanilla RE4 masters are matched by their mmtr path
+	assert profiles.normalizeMaster("@_Chainsaw\\MasterMaterial\\Master\\Character_Default.mmtr.1") == "_chainsaw/mastermaterial/master/character_default.mmtr"
+	vanilla = profiles.matchProfile("RE4", ["BaseColor", "Roughness"], "_Chainsaw/MasterMaterial/Master/Character_Default.mmtr")
+	assert vanilla is not None and vanilla.main["id"] == "auto_character_default", vanilla.main and vanilla.main["id"]
+	other_master = profiles.matchProfile("RE4", ["BaseColor", "Roughness"], "_Chainsaw/MasterMaterial/Master/Nothing.mmtr")
+	assert other_master is None or other_master.main is None or other_master.main["id"] != "auto_character_default"
+	print("PASS vanilla RE4 masters match by mmtr path", flush=True)
+
+	# names unknown to a game borrow meanings from the other games
+	re9 = profiles.matchProfile("RE9", ["ColorParam", "UnknownParam"])
+	assert re9 is not None and re9.entries("ColorParam") and not re9.entries("UnknownParam")
+	assert "wilds_common" in [p["id"] for p in re9.borrowed] and re9.textureSummary("BaseDielectricMap")
+	saved = i18n.get_language()
+	try:
+		i18n.set_language("ZH")
+		assert re9.title() == "其他映射的同名参数", re9.title()
+	finally:
+		i18n.set_language(saved)
+	assert profiles.matchProfile("RE9", ["NothingKnown"]) is None
+	print("PASS same names are described across games", flush=True)
 	print("ALL PASSED", flush=True)
 
 

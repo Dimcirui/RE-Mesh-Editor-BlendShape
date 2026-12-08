@@ -5,9 +5,12 @@ name, a group and a note for each parameter or parameter component. The files
 use the material profile format of Armor Variant Manager (format 1) and are
 copied from it unchanged, one folder per game: param_profiles/<GAME>/*.json.
 
-A profile is picked by the material's parameter names, not by its mmtr path,
-so every mdf2 made from the same master material is recognized:
+A profile is picked by the material's parameter names, so every mdf2 made
+from the same master material is recognized:
 - "all" names must all exist, "any" needs one of them, "none" must not exist.
+- "master" lists master material paths; the material's mmtr path must be one
+  of them (case, slashes, a leading "@" and the file version are ignored).
+  Armor Variant Manager's generated profiles for vanilla masters use this.
 - Of the main profiles that match, the highest "priority" wins.
 - Add-on profiles ("addon": true) add their groups after the main profile
   whenever they match.
@@ -15,10 +18,14 @@ so every mdf2 made from the same master material is recognized:
   every material of the game, whatever its master. They fill in only the
   parameters that the main and add-on profiles leave out, so a parameter
   shared by many masters is written once.
+- Parameters still undescribed then borrow the meaning of the same name from
+  any other profile, of this game first and then of the other games:
+  dictionaries first, then the rest in file order.
 
 A profile can also describe texture slots ("textures": a label, a note and
 the meaning of each channel). Slots are looked up by texture type the same
-way: main and add-on profiles first, then dictionaries.
+way: main and add-on profiles first, then dictionaries, then any other
+profile of any game.
 
 Profiles only annotate. Every parameter stays listed and editable, including
 the ones a profile leaves out or lists under "ignore".
@@ -51,6 +58,7 @@ _UI_TEXT = {
 		"color_rgba": "颜色 (RGBA)",
 		"whole": "整个参数",
 		"texture_no_meaning": "这份映射没有写这个贴图槽的含义",
+		"borrowed": "其他映射的同名参数",
 	},
 	"en": {
 		"profile": "Parameter meanings",
@@ -65,6 +73,7 @@ _UI_TEXT = {
 		"color_rgba": "Colour (RGBA)",
 		"whole": "Whole parameter",
 		"texture_no_meaning": "This profile does not describe this texture slot",
+		"borrowed": "same-named parameters from other profiles",
 	},
 }
 
@@ -126,8 +135,23 @@ def profilesForGame(gameName):
 	return _profilesByGame.get((gameName or "").upper(), [])
 
 
-def _matches(profile, names):
+def normalizeMaster(path):
+	"""Compare master paths without case, slash style, a leading @ or natives prefix, or the file version."""
+	value = (path or "").replace("\\", "/").strip().lower().lstrip("@").lstrip("/")
+	if value.startswith("natives/"):
+		value = value.split("/", 2)[2] if value.count("/") >= 2 else ""
+	index = value.find(".mmtr")
+	if index != -1:
+		value = value[:index + len(".mmtr")]
+	return value
+
+
+def _matches(profile, names, master=None):
 	rule = profile.get("match", {})
+	masters = rule.get("master")
+	if masters:
+		if not master or master not in {normalizeMaster(path) for path in masters}:
+			return False
 	if any(name not in names for name in rule.get("all", [])):
 		return False
 	anyNames = rule.get("any", [])
@@ -141,7 +165,7 @@ def _matches(profile, names):
 class MatchedProfile:
 	"""The profiles that apply to one material, indexed by parameter name."""
 
-	def __init__(self, main, addons, dictionaries=(), names=None):
+	def __init__(self, main, addons, dictionaries=(), names=None, borrowed=()):
 		self.main = main
 		self.addons = addons
 		self.profiles = ([main] if main else []) + addons
@@ -153,7 +177,12 @@ class MatchedProfile:
 		for profile in dictionaries:
 			if self._add(profile, lambda name: name not in self.entriesByParam and (names is None or name in names)):
 				self.profiles.append(profile)
-		for profile in self.profiles + [d for d in dictionaries if d not in self.profiles]:
+		#Then the same names from any other profile, of any game
+		self.borrowed = []
+		for profile in borrowed:
+			if self._add(profile, lambda name: name not in self.entriesByParam and (names is None or name in names)):
+				self.borrowed.append(profile)
+		for profile in self.profiles + [p for p in list(dictionaries) + list(borrowed) if p not in self.profiles]:
 			for item in profile.get("textures", []):
 				self.textureByName.setdefault(item.get("texture"), item)
 
@@ -172,7 +201,10 @@ class MatchedProfile:
 		return bool(added)
 
 	def title(self):
-		return " + ".join(localized(profile.get("label")) or profile.get("id", "") for profile in self.profiles)
+		parts = [localized(profile.get("label")) or profile.get("id", "") for profile in self.profiles]
+		if self.borrowed:
+			parts.append(text("borrowed"))
+		return " + ".join(parts)
 
 	def texture(self, textureType):
 		return self.textureByName.get(textureType)
@@ -212,17 +244,20 @@ class MatchedProfile:
 		return "; ".join(parts)
 
 
-def matchProfile(gameName, paramNames):
-	"""Return the MatchedProfile for a material, or None when nothing matches."""
+def matchProfile(gameName, paramNames, master=None):
+	"""Return the MatchedProfile for a material, or None when nothing describes it."""
 	names = frozenset(paramNames)
-	key = ((gameName or "").upper(), names)
+	master = normalizeMaster(master) or None
+	game = (gameName or "").upper()
+	key = (game, names, master)
 	if key in _matchCache:
 		return _matchCache[key]
 	main = None
 	addons = []
 	dictionaries = []
-	for profile in profilesForGame(gameName):
-		if not _matches(profile, names):
+	ownProfiles = profilesForGame(gameName)
+	for profile in ownProfiles:
+		if not _matches(profile, names, master):
 			continue
 		if profile.get("dictionary"):
 			dictionaries.append(profile)
@@ -230,8 +265,13 @@ def matchProfile(gameName, paramNames):
 			addons.append(profile)
 		elif main is None or profile.get("priority", 0) > main.get("priority", 0):
 			main = profile
-	result = MatchedProfile(main, addons, dictionaries, names)
-	if not result.profiles:
+	used = [main] + addons + dictionaries
+	others = [profile for otherGame, profiles in sorted(_profilesByGame.items()) if otherGame != game for profile in profiles]
+	rest = [profile for profile in ownProfiles if profile not in used]
+	borrowed = ([p for p in rest if p.get("dictionary")] + [p for p in others if p.get("dictionary")]
+		+ [p for p in rest if not p.get("dictionary")] + [p for p in others if not p.get("dictionary")])
+	result = MatchedProfile(main, addons, dictionaries, names, borrowed)
+	if not result.profiles and not result.borrowed:
 		result = None
 	if len(_matchCache) > 256:
 		_matchCache.clear()
@@ -249,9 +289,11 @@ def materialGameName(reMDFMaterial, context=None):
 
 def profileForMaterial(reMDFMaterial, context=None):
 	gameName = materialGameName(reMDFMaterial, context)
-	if not profilesForGame(gameName):
+	if _profilesByGame is None:
+		reloadProfiles()
+	if not _profilesByGame:
 		return None
-	return matchProfile(gameName, (item.prop_name for item in reMDFMaterial.propertyList_items))
+	return matchProfile(gameName, (item.prop_name for item in reMDFMaterial.propertyList_items), getattr(reMDFMaterial, "mmtrPath", ""))
 
 
 def _textWidth(value):
