@@ -11,6 +11,10 @@ so every mdf2 made from the same master material is recognized:
 - Of the main profiles that match, the highest "priority" wins.
 - Add-on profiles ("addon": true) add their groups after the main profile
   whenever they match.
+- Dictionary profiles ("dictionary": true) describe parameters by name for
+  every material of the game, whatever its master. They fill in only the
+  parameters that the main and add-on profiles leave out, so a parameter
+  shared by many masters is written once.
 
 Profiles only annotate. Every parameter stays listed and editable, including
 the ones a profile leaves out or lists under "ignore".
@@ -131,17 +135,31 @@ def _matches(profile, names):
 class MatchedProfile:
 	"""The profiles that apply to one material, indexed by parameter name."""
 
-	def __init__(self, main, addons):
+	def __init__(self, main, addons, dictionaries=(), names=None):
 		self.main = main
 		self.addons = addons
 		self.profiles = ([main] if main else []) + addons
 		self.entriesByParam = {}
 		for profile in self.profiles:
-			sections = {section.get("id"): section for section in profile.get("sections", [])}
-			for group in profile.get("groups", []):
-				section = sections.get(group.get("section"))
-				for item in group.get("params", []):
-					self.entriesByParam.setdefault(item.get("param"), []).append((profile, section, group, item))
+			self._add(profile)
+		#Dictionaries only fill parameters the material has and no profile above describes
+		for profile in dictionaries:
+			if self._add(profile, lambda name: name not in self.entriesByParam and (names is None or name in names)):
+				self.profiles.append(profile)
+
+	def _add(self, profile, accept=None):
+		sections = {section.get("id"): section for section in profile.get("sections", [])}
+		added = {}
+		for group in profile.get("groups", []):
+			section = sections.get(group.get("section"))
+			for item in group.get("params", []):
+				name = item.get("param")
+				if accept is not None and name not in added and not accept(name):
+					continue
+				added.setdefault(name, []).append((profile, section, group, item))
+		for name, entries in added.items():
+			self.entriesByParam.setdefault(name, []).extend(entries)
+		return bool(added)
 
 	def title(self):
 		return " + ".join(localized(profile.get("label")) or profile.get("id", "") for profile in self.profiles)
@@ -184,14 +202,19 @@ def matchProfile(gameName, paramNames):
 		return _matchCache[key]
 	main = None
 	addons = []
+	dictionaries = []
 	for profile in profilesForGame(gameName):
 		if not _matches(profile, names):
 			continue
-		if profile.get("addon"):
+		if profile.get("dictionary"):
+			dictionaries.append(profile)
+		elif profile.get("addon"):
 			addons.append(profile)
 		elif main is None or profile.get("priority", 0) > main.get("priority", 0):
 			main = profile
-	result = MatchedProfile(main, addons) if (main or addons) else None
+	result = MatchedProfile(main, addons, dictionaries, names)
+	if not result.profiles:
+		result = None
 	if len(_matchCache) > 256:
 		_matchCache.clear()
 	_matchCache[key] = result
