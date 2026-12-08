@@ -64,6 +64,16 @@ def main():
 		i18n.set_language(saved)
 	print("PASS texture slots are described", flush=True)
 
+	fur = profiles.matchProfile("MHWILDS", ["ColorParam", "Fur_Density", "FurKink", "FurAlpha_Contrast"])
+	saved = i18n.get_language()
+	try:
+		i18n.set_language("ZH")
+		assert fur.summary("Fur_Density") == "壳层毛皮 · 毛丝密度", fur.summary("Fur_Density")
+		assert fur.entries("FurKink") and fur.entries("FurAlpha_Contrast")
+	finally:
+		i18n.set_language(saved)
+	print("PASS shell fur parameters are described", flush=True)
+
 	# a main profile wins over the dictionary for the names it describes
 	fake_main = {"format": 1, "id": "main", "label": {"en": "Main"}, "match": {"all": ["ColorParam"]},
 				 "groups": [{"id": "g", "label": {"en": "Mine"}, "params": [{"param": "ColorParam", "label": {"en": "Mine"}}]}]}

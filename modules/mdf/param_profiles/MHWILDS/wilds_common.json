@@ -79,6 +79,13 @@
    }
   },
   {
+   "id": "fur",
+   "label": {
+    "zh": "壳层毛皮",
+    "en": "Shell fur"
+   }
+  },
+  {
    "id": "engine",
    "label": {
     "zh": "引擎与运行时",
@@ -2216,6 +2223,128 @@
       "zh": "Hair_NoPDO 不读取此参数。",
       "en": "Not read by Hair_NoPDO."
      }
+    }
+   ]
+  },
+  {
+   "id": "fur",
+   "section": "fur",
+   "label": {
+    "zh": "壳层毛皮",
+    "en": "Shell fur"
+   },
+   "params": [
+    {
+     "param": "Fur_Density",
+     "kind": "噪声 UV = UV0 × Fur_Density，决定毛丝粗细。按每 UV 单位的世界长度换算：原版 022 fur02 每 UV 单位约 1.45 m 时为 35。",
+     "label": {
+      "zh": "毛丝密度",
+      "en": "Fur density"
+     },
+     "note": {
+      "zh": "Noise UV = UV0 × Fur_Density; sets how fine the strands are. Scale it by the world length per UV unit: vanilla 022 fur02 uses 35 at about 1.45 m per UV unit.",
+      "en": ""
+     },
+     "min": -8,
+     "max": 35
+    },
+    {
+     "param": "Fur_Push",
+     "kind": "壳层沿 (1 + Fur_Stand) × 法线 − 梳毛方向 外推 FurFlowMap.B × 高度 × Fur_Push。与 sfur 的 ShellHeight 叠加，过大时毛变长变厚。",
+     "label": {
+      "zh": "壳层外推",
+      "en": "Shell push"
+     },
+     "note": {
+      "zh": "Shells are pushed along (1 + Fur_Stand) × normal − comb direction by FurFlowMap.B × height × Fur_Push. Adds to the sfur ShellHeight; too much makes the fur long and thick.",
+      "en": ""
+     },
+     "min": 0,
+     "max": 0.03
+    },
+    {
+     "param": "Fur_Stand",
+     "kind": "外推方向里法线的权重。为 0 时毛贴在表面，像磨砂；短绒约 0.04。",
+     "label": {
+      "zh": "毛竖立",
+      "en": "Fur stand"
+     },
+     "note": {
+      "zh": "Weight of the normal in the push direction. At 0 the fur lies flat and looks frosted; short fluff uses about 0.04.",
+      "en": ""
+     },
+     "min": 0,
+     "max": 1
+    },
+    {
+     "param": "FurKink",
+     "kind": "噪声 UV 随壳层高度偏转，毛丝沿高度扭转，有梳理感。短绒约 0.07。",
+     "label": {
+      "zh": "毛丝扭转",
+      "en": "Fur kink"
+     },
+     "note": {
+      "zh": "The noise UV turns with the shell height, so strands twist upwards and look combed. Short fluff uses about 0.07.",
+      "en": ""
+     },
+     "min": 0,
+     "max": 0.55
+    },
+    {
+     "param": "FurNoise_Blend",
+     "kind": "FurNoiseMap.B 对颜色的调制，让明暗不匀。原版 0.5～0.56。",
+     "label": {
+      "zh": "噪声调色",
+      "en": "Noise colour blend"
+     },
+     "note": {
+      "zh": "How much FurNoiseMap.B modulates the colour, for uneven shading. Vanilla uses 0.5–0.56.",
+      "en": ""
+     },
+     "min": 0.5,
+     "max": 0.56
+    },
+    {
+     "param": "FurNormal_Blend",
+     "kind": "FurNoiseMap.RG 对法线的扰动，强度 = FurFlowMap.B × FurNormal_Blend × 10。",
+     "label": {
+      "zh": "噪声法线扰动",
+      "en": "Noise normal jitter"
+     },
+     "note": {
+      "zh": "FurNoiseMap.RG jitters the normal with strength FurFlowMap.B × FurNormal_Blend × 10.",
+      "en": ""
+     },
+     "min": 0.01,
+     "max": 1
+    },
+    {
+     "param": "FurAlpha_Fade",
+     "kind": "改变毛丝遮罩随壳层高度 h 的变化：用 h + 4 × FurAlpha_Fade × (h³ − h) 代替 h 与 FurNoiseMap.B 比较。",
+     "label": {
+      "zh": "毛丝随高度变化",
+      "en": "Strand fade with height"
+     },
+     "note": {
+      "zh": "Changes how the strand mask follows the shell height h: h + 4 × FurAlpha_Fade × (h³ − h) replaces h in the comparison with FurNoiseMap.B.",
+      "en": ""
+     },
+     "min": 0,
+     "max": 1
+    },
+    {
+     "param": "FurAlpha_Contrast",
+     "kind": "毛丝遮罩除以 (1 − FurAlpha_Contrast)，越接近 1 边缘越硬。原版常用 1。",
+     "label": {
+      "zh": "毛丝边缘硬度",
+      "en": "Strand edge hardness"
+     },
+     "note": {
+      "zh": "The strand mask is divided by (1 − FurAlpha_Contrast); closer to 1 gives harder edges. Vanilla usually uses 1.",
+      "en": ""
+     },
+     "min": 0,
+     "max": 1
     }
    ]
   },
