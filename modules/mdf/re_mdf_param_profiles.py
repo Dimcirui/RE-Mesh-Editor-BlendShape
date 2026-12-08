@@ -16,6 +16,10 @@ so every mdf2 made from the same master material is recognized:
   parameters that the main and add-on profiles leave out, so a parameter
   shared by many masters is written once.
 
+A profile can also describe texture slots ("textures": a label, a note and
+the meaning of each channel). Slots are looked up by texture type the same
+way: main and add-on profiles first, then dictionaries.
+
 Profiles only annotate. Every parameter stays listed and editable, including
 the ones a profile leaves out or lists under "ignore".
 """
@@ -46,6 +50,7 @@ _UI_TEXT = {
 		"color_rgb": "颜色 (RGB)",
 		"color_rgba": "颜色 (RGBA)",
 		"whole": "整个参数",
+		"texture_no_meaning": "这份映射没有写这个贴图槽的含义",
 	},
 	"en": {
 		"profile": "Parameter meanings",
@@ -59,6 +64,7 @@ _UI_TEXT = {
 		"color_rgb": "Colour (RGB)",
 		"color_rgba": "Colour (RGBA)",
 		"whole": "Whole parameter",
+		"texture_no_meaning": "This profile does not describe this texture slot",
 	},
 }
 
@@ -140,12 +146,16 @@ class MatchedProfile:
 		self.addons = addons
 		self.profiles = ([main] if main else []) + addons
 		self.entriesByParam = {}
+		self.textureByName = {}
 		for profile in self.profiles:
 			self._add(profile)
 		#Dictionaries only fill parameters the material has and no profile above describes
 		for profile in dictionaries:
 			if self._add(profile, lambda name: name not in self.entriesByParam and (names is None or name in names)):
 				self.profiles.append(profile)
+		for profile in self.profiles + [d for d in dictionaries if d not in self.profiles]:
+			for item in profile.get("textures", []):
+				self.textureByName.setdefault(item.get("texture"), item)
 
 	def _add(self, profile, accept=None):
 		sections = {section.get("id"): section for section in profile.get("sections", [])}
@@ -163,6 +173,14 @@ class MatchedProfile:
 
 	def title(self):
 		return " + ".join(localized(profile.get("label")) or profile.get("id", "") for profile in self.profiles)
+
+	def texture(self, textureType):
+		return self.textureByName.get(textureType)
+
+	def textureSummary(self, textureType):
+		"""Short meaning of a texture slot for a list row."""
+		item = self.texture(textureType)
+		return localized(item.get("label")) if item else ""
 
 	def entries(self, paramName):
 		return self.entriesByParam.get(paramName, [])
@@ -354,3 +372,22 @@ def drawParamDetails(layout, context, matched, paramName):
 		if item.get("note"):
 			for line in wrapText(localized(item["note"]), maxWidth - 2):
 				col.label(text="    " + line)
+
+
+def drawTextureDetails(layout, context, matched, textureType):
+	"""Draw the meaning of one texture slot under the texture binding list."""
+	item = matched.texture(textureType)
+	box = layout.box()
+	region = context.region
+	scale = context.preferences.view.ui_scale
+	maxWidth = max(12.0, (region.width / (scale * 12.0)) - 4.0) if region else 30.0
+	if not item:
+		box.label(text=f"{textureType}: {text('texture_no_meaning')}", icon="INFO")
+		return
+	box.label(text=f"{textureType} · {localized(item.get('label'))}", icon="INFO")
+	col = box.column(align=True)
+	for channel in item.get("channels", []):
+		for index, line in enumerate(wrapText(localized(channel.get("label")), maxWidth - 4)):
+			col.label(text=(f"{channel.get('channel')}: " if index == 0 else "      ") + line)
+	if item.get("note"):
+		_drawWrapped(box, localized(item["note"]), maxWidth)

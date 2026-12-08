@@ -331,27 +331,27 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	BaseTwoSideEnable: BoolProperty(
 		name = "BaseTwoSideEnable",
-		description="",
+		description="Draws both sides of the faces. Single-sided by default.\n双面显示，默认单面。",
 		update = update_IntFromFlags
 	)
 	BaseAlphaTestEnable: BoolProperty(
 		name = "BaseAlphaTestEnable",
-		description="",
+		description="Clips pixels by opacity against AlphaTest_Ref. Turn on together with AlphaTestEnable, and only on masters that support alpha test.\n按透明度与 AlphaTest_Ref 比较裁剪像素。与 AlphaTestEnable 一起开启，只对支持透明裁剪的模板开启。",
 		update = update_IntFromFlags
 		)
 	ShadowCastDisable: BoolProperty(
 		name = "ShadowCastDisable",
-		description="",
+		description="The mesh casts no shadow, also none on itself. Contact shadows from the game setting remain.\n网格不投射阴影，也不再投到自身上。游戏设置里的接触阴影不受影响。",
 		update = update_IntFromFlags
 		)
 	VertexShaderUsed: BoolProperty(
 		name = "VertexShaderUsed",
-		description="",
+		description="Keep the value of the vanilla material on the same master.\n保持同一模板原版材质的值。",
 		update = update_IntFromFlags
 		)
 	EmissiveUsed: BoolProperty(
 		name = "EmissiveUsed",
-		description="",
+		description="Keep the value of the vanilla material on the same master.\n保持同一模板原版材质的值。",
 		update = update_IntFromFlags
 		)
 	TessellationEnable: BoolProperty(
@@ -366,7 +366,7 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	AlphaMaskUsed: BoolProperty(
 		name = "AlphaMaskUsed",
-		description="",
+		description="Keep the value of the vanilla material on the same master.\n保持同一模板原版材质的值。",
 		update = update_IntFromFlags
 		)
 	ForcedTwoSideEnable: BoolProperty(
@@ -376,7 +376,7 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	TwoSideEnable: BoolProperty(
 		name = "TwoSideEnable",
-		description="",
+		description="Two-sided rendering. Check it first when new faces vanish from one side.\n双面渲染。新加的面从一侧看不见时先检查此项。",
 		update = update_IntFromFlags
 		)
 	TransparentZPostPassEnable: BoolProperty(
@@ -410,12 +410,12 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	AlphaTestEnable: BoolProperty(
 		name = "AlphaTestEnable",
-		description="",
+		description="Alpha test. Turn on together with BaseAlphaTestEnable for clipped materials.\n透明裁剪。裁剪材质与 BaseAlphaTestEnable 一起开启。",
 		update = update_IntFromFlags
 		)
 	SSSProfileUsed: BoolProperty(
 		name = "SSSProfileUsed",
-		description="",
+		description="Keep the value of the vanilla material on the same master.\n保持同一模板原版材质的值。",
 		update = update_IntFromFlags
 		)
 	EnableStencilPriority: BoolProperty(
@@ -457,7 +457,7 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	ForwardPrepassEnabled: BoolProperty(
 		name = "ForwardPrepassEnabled",
-		description="*SF6 (version 31) or newer only",
+		description="*SF6 (version 31) or newer only\nDoes not fix the sorting of forward (transparent) materials.\n不能改善前向（半透明）材质的前后排序。",
 		update = update_IntFromFlags
 		)
 	ForcedAlphaTestEnableShadow: BoolProperty(
@@ -636,7 +636,16 @@ class MESH_UL_MDFTextureBindingList(bpy.types.UIList):
 		col2 = split.column()
 		row = col2.row()
 		col2.alignment='RIGHT'
-		col1.label(text = item.textureType)
+		matched = profileForMaterial(data,context)
+		meaning = matched.textureSummary(item.textureType) if matched else ""
+		if meaning:
+			nameSplit = col1.split(factor=0.6)
+			nameSplit.label(text = item.textureType)
+			meaningRow = nameSplit.row()
+			meaningRow.enabled = False
+			meaningRow.label(text = meaning)
+		else:
+			col1.label(text = item.textureType)
 		row.prop(item,"path")
 	# Disable double-click to rename
 	def invoke(self, context, event):

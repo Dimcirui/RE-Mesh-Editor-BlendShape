@@ -174,6 +174,17 @@ PROPERTIES = {
 	"mmtrPath": "母材质路径",
 	"shaderType": "着色器类型",
 	"linkedMaterial": "关联材质",
+	# MDF flags (documented ones only)
+	"BaseTwoSideEnable": "BaseTwoSideEnable（双面）",
+	"TwoSideEnable": "TwoSideEnable（双面）",
+	"BaseAlphaTestEnable": "BaseAlphaTestEnable（透明度裁剪）",
+	"AlphaTestEnable": "AlphaTestEnable（透明度裁剪）",
+	"ShadowCastDisable": "ShadowCastDisable（不投射阴影）",
+	"ForwardPrepassEnabled": "ForwardPrepassEnabled（前向预渲染）",
+	"VertexShaderUsed": "VertexShaderUsed（使用顶点着色器）",
+	"EmissiveUsed": "EmissiveUsed（使用自发光）",
+	"AlphaMaskUsed": "AlphaMaskUsed（使用透明遮罩）",
+	"SSSProfileUsed": "SSSProfileUsed（使用 SSS 配置）",
 	"hideMaterialInGame": "在游戏中隐藏材质",
 	# shell fur
 	"groomingTexturePath": "梳理贴图路径",

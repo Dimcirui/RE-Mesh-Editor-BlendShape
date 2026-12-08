@@ -2512,5 +2512,838 @@
    ],
    "tier": "more"
   }
+ ],
+ "textures": [
+  {
+   "texture": "BaseDielectricMap",
+   "label": {
+    "zh": "底色",
+    "en": "Base colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "底色",
+      "en": "Base colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：A 越高越不像金属。SkinEdit 中是 SkinMap 权重",
+      "en": "Dielectric weight: higher A is less metallic. In SkinEdit it weights the SkinMap"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "BaseAlphaMap",
+   "label": {
+    "zh": "底色与透明度",
+    "en": "Base colour and alpha"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "底色",
+      "en": "Base colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "透明度输入（头发等模板）",
+      "en": "Opacity input (hair and similar masters)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "NormalRoughnessOcclusionMap",
+   "label": {
+    "zh": "NRRO：法线、粗糙度、AO",
+    "en": "NRRO: normal, roughness, AO"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "粗糙度，乘 RoughnessParam",
+      "en": "Roughness, times RoughnessParam"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线（半八面体编码，与 A 一起）",
+      "en": "Normal (hemi-octahedral, with A)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "AO",
+      "en": "AO"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "法线（与 G 一起）",
+      "en": "Normal (with G)"
+     }
+    }
+   ],
+   "note": {
+    "zh": "普通法线贴图的 RG 不能直接放进 G / A，需要转换成半八面体编码。",
+    "en": "A regular normal map's RG cannot go into G / A as is; convert it to the hemi-octahedral encoding."
+   }
+  },
+  {
+   "texture": "AlphaTranslucentOcclusionSSSMap",
+   "label": {
+    "zh": "ATOS：透明度、透光、AO、SSS",
+    "en": "ATOS: alpha, translucency, AO, SSS"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "透明度输入（依模板与渲染阶段，头发不读）",
+      "en": "Opacity input (depends on master and pass; hair does not read it)"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "透光，乘 TranslucentParam",
+      "en": "Translucency, times TranslucentParam"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "AO",
+      "en": "AO"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "SSS，乘 SSSParam",
+      "en": "SSS, times SSSParam"
+     }
+    }
+   ],
+   "note": {
+    "zh": "AO 取 NRRO.B 与 ATOS.B 中较小的一个。",
+    "en": "AO uses the smaller of NRRO.B and ATOS.B."
+   }
+  },
+  {
+   "texture": "EmissiveMap",
+   "label": {
+    "zh": "自发光",
+    "en": "Emission"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "发光颜色，乘 Emissive_Color 与强度",
+      "en": "Emission colour, times Emissive_Color and intensity"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "不读取",
+      "en": "Not read"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "FxMap",
+   "label": {
+    "zh": "特效遮罩",
+    "en": "Effect masks"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "薄膜厚度",
+      "en": "Thin film thickness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "假折射混合（PanoramaMap）",
+      "en": "Fake refraction blend (PanoramaMap)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "移动发光的分布",
+      "en": "Moving emission layout"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "Fuzz 绒光遮罩",
+      "en": "Fuzz mask"
+     }
+    }
+   ],
+   "note": {
+    "zh": "不是 AO 贴图。",
+    "en": "Not an AO map."
+   }
+  },
+  {
+   "texture": "PanoramaMap",
+   "label": {
+    "zh": "假折射全景图",
+    "en": "Fake refraction panorama"
+   },
+   "note": {
+    "zh": "按视角与法线取球面坐标采样，不沿网格 UV；由 FxMap.G 与 FakeRefraction_Blend 控制。",
+    "en": "Sampled with spherical coordinates from the view and normal, not the mesh UVs; weighted by FxMap.G and FakeRefraction_Blend."
+   }
+  },
+  {
+   "texture": "DetailMaskMap",
+   "label": {
+    "zh": "细节层遮罩",
+    "en": "Detail masks"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "细节层 R 的区域（Use_R）",
+      "en": "Detail layer R area (Use_R)"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "细节层 G 的区域（Use_G）",
+      "en": "Detail layer G area (Use_G)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "细节层 B 的区域（Use_B）",
+      "en": "Detail layer B area (Use_B)"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "细节层 A 的区域（Use_A）",
+      "en": "Detail layer A area (Use_A)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Detail_ALBD_R",
+   "label": {
+    "zh": "细节层 R 底色",
+    "en": "Detail R albedo"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "细节底色，乘 Detail_Color_R",
+      "en": "Detail colour, times Detail_Color_R"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：细节金属度 = 2 × (1 − A) × Detail_Metal_R",
+      "en": "Dielectric weight: detail metalness = 2 × (1 − A) × Detail_Metal_R"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Detail_NRRH_R",
+   "label": {
+    "zh": "细节层 R 法线粗糙度高度",
+    "en": "Detail R normal, roughness, height"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线（半八面体编码，与 A 一起）",
+      "en": "Normal (hemi-octahedral, with A)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "高度或覆盖，不是 AO",
+      "en": "Height or coverage, not AO"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "法线（与 G 一起）",
+      "en": "Normal (with G)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Detail_ALBD_G",
+   "label": {
+    "zh": "细节层 G 底色",
+    "en": "Detail G albedo"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "细节底色，乘 Detail_Color_G",
+      "en": "Detail colour, times Detail_Color_G"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：细节金属度 = 2 × (1 − A) × Detail_Metal_G",
+      "en": "Dielectric weight: detail metalness = 2 × (1 − A) × Detail_Metal_G"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Detail_NRRH_G",
+   "label": {
+    "zh": "细节层 G 法线粗糙度高度",
+    "en": "Detail G normal, roughness, height"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线（半八面体编码，与 A 一起）",
+      "en": "Normal (hemi-octahedral, with A)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "高度或覆盖，不是 AO",
+      "en": "Height or coverage, not AO"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "法线（与 G 一起）",
+      "en": "Normal (with G)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Detail_ALBD_B",
+   "label": {
+    "zh": "细节层 B 底色",
+    "en": "Detail B albedo"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "细节底色，乘 Detail_Color_B",
+      "en": "Detail colour, times Detail_Color_B"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：细节金属度 = 2 × (1 − A) × Detail_Metal_B",
+      "en": "Dielectric weight: detail metalness = 2 × (1 − A) × Detail_Metal_B"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Detail_NRRH_B",
+   "label": {
+    "zh": "细节层 B 法线粗糙度高度",
+    "en": "Detail B normal, roughness, height"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线（半八面体编码，与 A 一起）",
+      "en": "Normal (hemi-octahedral, with A)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "高度或覆盖，不是 AO",
+      "en": "Height or coverage, not AO"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "法线（与 G 一起）",
+      "en": "Normal (with G)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Detail_ALBD_A",
+   "label": {
+    "zh": "细节层 A 底色",
+    "en": "Detail A albedo"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "细节底色，乘 Detail_Color_A",
+      "en": "Detail colour, times Detail_Color_A"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：细节金属度 = 2 × (1 − A) × Detail_Metal_A",
+      "en": "Dielectric weight: detail metalness = 2 × (1 − A) × Detail_Metal_A"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Detail_NRRH_A",
+   "label": {
+    "zh": "细节层 A 法线粗糙度高度",
+    "en": "Detail A normal, roughness, height"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线（半八面体编码，与 A 一起）",
+      "en": "Normal (hemi-octahedral, with A)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "高度或覆盖，不是 AO",
+      "en": "Height or coverage, not AO"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "法线（与 G 一起）",
+      "en": "Normal (with G)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "ColorLayer_MaskMap",
+   "label": {
+    "zh": "颜色层遮罩",
+    "en": "Colour layer masks"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "ColorLayer_R 的区域",
+      "en": "ColorLayer_R area"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "ColorLayer_G 的区域",
+      "en": "ColorLayer_G area"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "ColorLayer_B 的区域",
+      "en": "ColorLayer_B area"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "ColorLayer_A 的区域",
+      "en": "ColorLayer_A area"
+     }
+    }
+   ],
+   "note": {
+    "zh": "各通道经 ColorLayer_Mask_Width、ColorLayer_Mask_Fade 处理后给底色染色。",
+    "en": "Each channel goes through ColorLayer_Mask_Width and ColorLayer_Mask_Fade, then tints the base colour."
+   }
+  },
+  {
+   "texture": "MultiBlend_ALBDMap",
+   "label": {
+    "zh": "MultiBlend 底色",
+    "en": "MultiBlend albedo"
+   },
+   "note": {
+    "zh": "MultiBlend 层的底色图集，区域由 MultiBlend_BAB 的 GPBF 决定。新做的材质建议用不带 MultiBlend 的模板。",
+    "en": "Albedo atlas of the MultiBlend layer; its rectangles come from the MultiBlend_BAB GPBF. New materials are better on masters without MultiBlend."
+   }
+  },
+  {
+   "texture": "MultiBlend_NRMMap",
+   "label": {
+    "zh": "MultiBlend 法线",
+    "en": "MultiBlend normal"
+   },
+   "note": {
+    "zh": "Use_MultiBlend_NRRO 非 0 时按 NRRO 读取（R 粗糙度、G / A 法线），为 0 时按普通 RGB 法线读取。",
+    "en": "Read as NRRO (R roughness, G / A normal) when Use_MultiBlend_NRRO is not 0, as a regular RGB normal map at 0."
+   }
+  },
+  {
+   "texture": "SkinMap",
+   "label": {
+    "zh": "肤色",
+    "en": "Skin colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "肤色乘数，只在 AddColorUV.xy 一点取色；0.5 灰不改变底色",
+      "en": "Skin multiplier, read at the single point AddColorUV.xy; 0.5 grey changes nothing"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "不读取",
+      "en": "Not read"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "BlendNormalMap",
+   "label": {
+    "zh": "混合法线",
+    "en": "Blend normal"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "正向偏移 X",
+      "en": "Positive offset X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "正向偏移 Y",
+      "en": "Positive offset Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "负向偏移 X",
+      "en": "Negative offset X"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "负向偏移 Y",
+      "en": "Negative offset Y"
+     }
+    }
+   ],
+   "note": {
+    "zh": "NormalBlendParam 为正读 RG，为负读 BA，为 0 不读；中心 128/255。",
+    "en": "NormalBlendParam above 0 reads RG, below 0 reads BA, 0 reads nothing; centre 128/255."
+   }
+  },
+  {
+   "texture": "Hair_Height_SpecMask_Shift_Map",
+   "label": {
+    "zh": "HSS：头发高光遮罩与偏移",
+    "en": "HSS: hair highlight mask and shift"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "不读取",
+      "en": "Not read"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "高光遮罩",
+      "en": "Highlight mask"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "主高光偏移，零点 127/255",
+      "en": "Primary highlight shift, zero at 127/255"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "不读取",
+      "en": "Not read"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "HairFlowMap",
+   "label": {
+    "zh": "发丝走向",
+    "en": "Hair flow"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "切线空间的发丝方向，中心 127/255；UseFlowMap 为 1 时使用",
+      "en": "Tangent-space strand direction, centre 127/255; used when UseFlowMap is 1"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "不读取",
+      "en": "Not read"
+     }
+    }
+   ],
+   "note": {
+    "zh": "和法线贴图是不同的数据，不能互换。",
+    "en": "Not the same data as a normal map; they cannot be swapped."
+   }
+  },
+  {
+   "texture": "HairOverMap",
+   "label": {
+    "zh": "头发叠色",
+    "en": "Hair over colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "叠色，乘底色",
+      "en": "Over colour, multiplies the base"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "混合 HairOverColorA 与 B",
+      "en": "Blends HairOverColorA and B"
+     }
+    }
+   ],
+   "note": {
+    "zh": "UseHairOverMap 大于 0 时才采样。",
+    "en": "Sampled only when UseHairOverMap is above 0."
+   }
+  },
+  {
+   "texture": "FurFlowMap",
+   "label": {
+    "zh": "梳毛方向",
+    "en": "Fur flow"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "梳毛方向 X，0.5 为中性",
+      "en": "Comb direction X, 0.5 is neutral"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "梳毛方向 Y",
+      "en": "Comb direction Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "毛长、外推、噪声强度的权重",
+      "en": "Weight of fur length, push and noise"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "不读取",
+      "en": "Not read"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "FurNoiseMap",
+   "label": {
+    "zh": "毛丝噪声",
+    "en": "Fur noise"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "法线扰动 X",
+      "en": "Normal jitter X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线扰动 Y",
+      "en": "Normal jitter Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "毛丝分布，与壳层高度比较得出毛丝",
+      "en": "Strand layout, compared with the shell height"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "不读取",
+      "en": "Not read"
+     }
+    }
+   ],
+   "note": {
+    "zh": "原版用 MasterMaterial/Textures/FurNoise/FurPattern_*。",
+    "en": "Vanilla uses MasterMaterial/Textures/FurNoise/FurPattern_*."
+   }
+  },
+  {
+   "texture": "MP_noise",
+   "label": {
+    "zh": "引擎噪声",
+    "en": "Engine noise"
+   },
+   "note": {
+    "zh": "引擎与特效使用的贴图，保持原版路径。",
+    "en": "Used by the engine and effects; keep the vanilla path."
+   }
+  },
+  {
+   "texture": "noisemap",
+   "label": {
+    "zh": "引擎噪声",
+    "en": "Engine noise"
+   },
+   "note": {
+    "zh": "引擎与特效使用的贴图，保持原版路径。",
+    "en": "Used by the engine and effects; keep the vanilla path."
+   }
+  },
+  {
+   "texture": "VFX_Texture2D",
+   "label": {
+    "zh": "特效贴图",
+    "en": "Effect texture"
+   },
+   "note": {
+    "zh": "引擎与特效使用的贴图，保持原版路径。",
+    "en": "Used by the engine and effects; keep the vanilla path."
+   }
+  },
+  {
+   "texture": "VFX_Texture3D",
+   "label": {
+    "zh": "特效体积贴图",
+    "en": "Effect volume texture"
+   },
+   "note": {
+    "zh": "引擎与特效使用的贴图，保持原版路径。",
+    "en": "Used by the engine and effects; keep the vanilla path."
+   }
+  },
+  {
+   "texture": "Wind_Effect_VolumeMap",
+   "label": {
+    "zh": "风场体积贴图",
+    "en": "Wind volume"
+   },
+   "note": {
+    "zh": "引擎与特效使用的贴图，保持原版路径。",
+    "en": "Used by the engine and effects; keep the vanilla path."
+   }
+  }
  ]
 }

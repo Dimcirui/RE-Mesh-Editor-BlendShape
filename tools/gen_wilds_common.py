@@ -320,6 +320,93 @@ GROUPS += [
 	], tier="more"),
 ]
 
+def t(texture, zh, en, channels=None, note_zh=None, note_en=None):
+	"""A texture slot: channels maps "R"/"G"/"B"/"A"/"RGB" to (zh, en)."""
+	item = {"texture": texture, "label": {"zh": zh, "en": en}}
+	if channels:
+		item["channels"] = [{"channel": key, "label": {"zh": value[0], "en": value[1]}} for key, value in channels.items()]
+	if note_zh:
+		item["note"] = {"zh": note_zh, "en": note_en or ""}
+	return item
+
+
+ENGINE_ZH, ENGINE_EN = "引擎与特效使用的贴图，保持原版路径。", "Used by the engine and effects; keep the vanilla path."
+NRRO_NORMAL = ("法线（半八面体编码，与 A 一起）", "Normal (hemi-octahedral, with A)")
+DETAIL_SLOTS = []
+for c in "RGBA":
+	DETAIL_SLOTS += [
+		t("Detail_ALBD_" + c, f"细节层 {c} 底色", f"Detail {c} albedo",
+		  {"RGB": ("细节底色，乘 Detail_Color_" + c, "Detail colour, times Detail_Color_" + c),
+		   "A": ("介电权重：细节金属度 = 2 × (1 − A) × Detail_Metal_" + c, "Dielectric weight: detail metalness = 2 × (1 − A) × Detail_Metal_" + c)}),
+		t("Detail_NRRH_" + c, f"细节层 {c} 法线粗糙度高度", f"Detail {c} normal, roughness, height",
+		  {"R": ("粗糙度", "Roughness"), "G": NRRO_NORMAL, "B": ("高度或覆盖，不是 AO", "Height or coverage, not AO"), "A": ("法线（与 G 一起）", "Normal (with G)")}),
+	]
+
+TEXTURES = [
+	t("BaseDielectricMap", "底色", "Base colour",
+	  {"RGB": ("底色", "Base colour"),
+	   "A": ("介电权重：A 越高越不像金属。SkinEdit 中是 SkinMap 权重", "Dielectric weight: higher A is less metallic. In SkinEdit it weights the SkinMap")}),
+	t("BaseAlphaMap", "底色与透明度", "Base colour and alpha",
+	  {"RGB": ("底色", "Base colour"), "A": ("透明度输入（头发等模板）", "Opacity input (hair and similar masters)")}),
+	t("NormalRoughnessOcclusionMap", "NRRO：法线、粗糙度、AO", "NRRO: normal, roughness, AO",
+	  {"R": ("粗糙度，乘 RoughnessParam", "Roughness, times RoughnessParam"), "G": NRRO_NORMAL, "B": ("AO", "AO"), "A": ("法线（与 G 一起）", "Normal (with G)")},
+	  "普通法线贴图的 RG 不能直接放进 G / A，需要转换成半八面体编码。",
+	  "A regular normal map's RG cannot go into G / A as is; convert it to the hemi-octahedral encoding."),
+	t("AlphaTranslucentOcclusionSSSMap", "ATOS：透明度、透光、AO、SSS", "ATOS: alpha, translucency, AO, SSS",
+	  {"R": ("透明度输入（依模板与渲染阶段，头发不读）", "Opacity input (depends on master and pass; hair does not read it)"),
+	   "G": ("透光，乘 TranslucentParam", "Translucency, times TranslucentParam"), "B": ("AO", "AO"), "A": ("SSS，乘 SSSParam", "SSS, times SSSParam")},
+	  "AO 取 NRRO.B 与 ATOS.B 中较小的一个。", "AO uses the smaller of NRRO.B and ATOS.B."),
+	t("EmissiveMap", "自发光", "Emission",
+	  {"RGB": ("发光颜色，乘 Emissive_Color 与强度", "Emission colour, times Emissive_Color and intensity"), "A": ("不读取", "Not read")}),
+	t("FxMap", "特效遮罩", "Effect masks",
+	  {"R": ("薄膜厚度", "Thin film thickness"), "G": ("假折射混合（PanoramaMap）", "Fake refraction blend (PanoramaMap)"),
+	   "B": ("移动发光的分布", "Moving emission layout"), "A": ("Fuzz 绒光遮罩", "Fuzz mask")},
+	  "不是 AO 贴图。", "Not an AO map."),
+	t("PanoramaMap", "假折射全景图", "Fake refraction panorama", None,
+	  "按视角与法线取球面坐标采样，不沿网格 UV；由 FxMap.G 与 FakeRefraction_Blend 控制。",
+	  "Sampled with spherical coordinates from the view and normal, not the mesh UVs; weighted by FxMap.G and FakeRefraction_Blend."),
+	t("DetailMaskMap", "细节层遮罩", "Detail masks",
+	  {"R": ("细节层 R 的区域（Use_R）", "Detail layer R area (Use_R)"), "G": ("细节层 G 的区域（Use_G）", "Detail layer G area (Use_G)"),
+	   "B": ("细节层 B 的区域（Use_B）", "Detail layer B area (Use_B)"), "A": ("细节层 A 的区域（Use_A）", "Detail layer A area (Use_A)")}),
+	*DETAIL_SLOTS,
+	t("ColorLayer_MaskMap", "颜色层遮罩", "Colour layer masks",
+	  {"R": ("ColorLayer_R 的区域", "ColorLayer_R area"), "G": ("ColorLayer_G 的区域", "ColorLayer_G area"),
+	   "B": ("ColorLayer_B 的区域", "ColorLayer_B area"), "A": ("ColorLayer_A 的区域", "ColorLayer_A area")},
+	  "各通道经 ColorLayer_Mask_Width、ColorLayer_Mask_Fade 处理后给底色染色。",
+	  "Each channel goes through ColorLayer_Mask_Width and ColorLayer_Mask_Fade, then tints the base colour."),
+	t("MultiBlend_ALBDMap", "MultiBlend 底色", "MultiBlend albedo", None,
+	  "MultiBlend 层的底色图集，区域由 MultiBlend_BAB 的 GPBF 决定。新做的材质建议用不带 MultiBlend 的模板。",
+	  "Albedo atlas of the MultiBlend layer; its rectangles come from the MultiBlend_BAB GPBF. New materials are better on masters without MultiBlend."),
+	t("MultiBlend_NRMMap", "MultiBlend 法线", "MultiBlend normal", None,
+	  "Use_MultiBlend_NRRO 非 0 时按 NRRO 读取（R 粗糙度、G / A 法线），为 0 时按普通 RGB 法线读取。",
+	  "Read as NRRO (R roughness, G / A normal) when Use_MultiBlend_NRRO is not 0, as a regular RGB normal map at 0."),
+	t("SkinMap", "肤色", "Skin colour",
+	  {"RGB": ("肤色乘数，只在 AddColorUV.xy 一点取色；0.5 灰不改变底色", "Skin multiplier, read at the single point AddColorUV.xy; 0.5 grey changes nothing"), "A": ("不读取", "Not read")}),
+	t("BlendNormalMap", "混合法线", "Blend normal",
+	  {"R": ("正向偏移 X", "Positive offset X"), "G": ("正向偏移 Y", "Positive offset Y"), "B": ("负向偏移 X", "Negative offset X"), "A": ("负向偏移 Y", "Negative offset Y")},
+	  "NormalBlendParam 为正读 RG，为负读 BA，为 0 不读；中心 128/255。",
+	  "NormalBlendParam above 0 reads RG, below 0 reads BA, 0 reads nothing; centre 128/255."),
+	t("Hair_Height_SpecMask_Shift_Map", "HSS：头发高光遮罩与偏移", "HSS: hair highlight mask and shift",
+	  {"R": ("不读取", "Not read"), "G": ("高光遮罩", "Highlight mask"), "B": ("主高光偏移，零点 127/255", "Primary highlight shift, zero at 127/255"), "A": ("不读取", "Not read")}),
+	t("HairFlowMap", "发丝走向", "Hair flow",
+	  {"RGB": ("切线空间的发丝方向，中心 127/255；UseFlowMap 为 1 时使用", "Tangent-space strand direction, centre 127/255; used when UseFlowMap is 1"), "A": ("不读取", "Not read")},
+	  "和法线贴图是不同的数据，不能互换。", "Not the same data as a normal map; they cannot be swapped."),
+	t("HairOverMap", "头发叠色", "Hair over colour",
+	  {"RGB": ("叠色，乘底色", "Over colour, multiplies the base"), "A": ("混合 HairOverColorA 与 B", "Blends HairOverColorA and B")},
+	  "UseHairOverMap 大于 0 时才采样。", "Sampled only when UseHairOverMap is above 0."),
+	t("FurFlowMap", "梳毛方向", "Fur flow",
+	  {"R": ("梳毛方向 X，0.5 为中性", "Comb direction X, 0.5 is neutral"), "G": ("梳毛方向 Y", "Comb direction Y"),
+	   "B": ("毛长、外推、噪声强度的权重", "Weight of fur length, push and noise"), "A": ("不读取", "Not read")}),
+	t("FurNoiseMap", "毛丝噪声", "Fur noise",
+	  {"R": ("法线扰动 X", "Normal jitter X"), "G": ("法线扰动 Y", "Normal jitter Y"), "B": ("毛丝分布，与壳层高度比较得出毛丝", "Strand layout, compared with the shell height"), "A": ("不读取", "Not read")},
+	  "原版用 MasterMaterial/Textures/FurNoise/FurPattern_*。", "Vanilla uses MasterMaterial/Textures/FurNoise/FurPattern_*."),
+	t("MP_noise", "引擎噪声", "Engine noise", None, ENGINE_ZH, ENGINE_EN),
+	t("noisemap", "引擎噪声", "Engine noise", None, ENGINE_ZH, ENGINE_EN),
+	t("VFX_Texture2D", "特效贴图", "Effect texture", None, ENGINE_ZH, ENGINE_EN),
+	t("VFX_Texture3D", "特效体积贴图", "Effect volume texture", None, ENGINE_ZH, ENGINE_EN),
+	t("Wind_Effect_VolumeMap", "风场体积贴图", "Wind volume", None, ENGINE_ZH, ENGINE_EN),
+]
+
 PROFILE = {
 	"format": 1,
 	"id": "wilds_common",
@@ -328,6 +415,7 @@ PROFILE = {
 	"label": {"zh": "荒野通用参数", "en": "Wilds shared parameters"},
 	"sections": [{"id": id, "label": {"zh": zh, "en": en}} for id, zh, en in SECTIONS],
 	"groups": GROUPS,
+	"textures": TEXTURES,
 }
 
 if __name__ == "__main__":
@@ -337,4 +425,6 @@ if __name__ == "__main__":
 		file.write("\n")
 	names = [item["param"] for g in GROUPS for item in g["params"]]
 	assert len(names) == len(set(names)), [n for n in names if names.count(n) > 1]
-	print("wrote", os.path.normpath(OUT), len(names), "parameters")
+	textures = [item["texture"] for item in TEXTURES]
+	assert len(textures) == len(set(textures))
+	print("wrote", os.path.normpath(OUT), len(names), "parameters,", len(textures), "texture slots")

@@ -52,6 +52,18 @@ def main():
 		i18n.set_language(saved)
 	print("PASS SkinEdit and hair parameters are described", flush=True)
 
+	# texture slots
+	saved = i18n.get_language()
+	try:
+		i18n.set_language("ZH")
+		assert hair.textureSummary("HairFlowMap") == "发丝走向", hair.textureSummary("HairFlowMap")
+		nrro = hair.texture("NormalRoughnessOcclusionMap")
+		assert [c["channel"] for c in nrro["channels"]] == ["R", "G", "B", "A"]
+		assert hair.textureSummary("Detail_NRRH_B") and not hair.textureSummary("GpuWind_MaskMap")
+	finally:
+		i18n.set_language(saved)
+	print("PASS texture slots are described", flush=True)
+
 	# a main profile wins over the dictionary for the names it describes
 	fake_main = {"format": 1, "id": "main", "label": {"en": "Main"}, "match": {"all": ["ColorParam"]},
 				 "groups": [{"id": "g", "label": {"en": "Mine"}, "params": [{"param": "ColorParam", "label": {"en": "Mine"}}]}]}
