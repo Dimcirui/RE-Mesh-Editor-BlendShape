@@ -65,10 +65,17 @@
    }
   },
   {
+   "id": "skin",
+   "label": {
+    "zh": "皮肤",
+    "en": "Skin"
+   }
+  },
+  {
    "id": "hair",
    "label": {
-    "zh": "头发叠色",
-    "en": "Hair over colour"
+    "zh": "头发",
+    "en": "Hair"
    }
   },
   {
@@ -115,13 +122,13 @@
     },
     {
      "param": "MetalParam",
-     "kind": "金属度 = MetalParam × (1 − BaseDielectricMap.A)。A 越高越不像金属；为 0 时整个材质都不是金属。",
+     "kind": "金属度 = MetalParam × (1 − BaseDielectricMap.A)。A 越高越不像金属；为 0 时整个材质都不是金属。SkinEdit 不使用 MetalParam，它的 BaseDielectricMap.A 是 SkinMap 权重。",
      "label": {
       "zh": "金属度",
       "en": "Metalness"
      },
      "note": {
-      "zh": "Metalness = MetalParam × (1 − BaseDielectricMap.A). Higher A is less metallic; 0 makes the whole material dielectric.",
+      "zh": "Metalness = MetalParam × (1 − BaseDielectricMap.A). Higher A is less metallic; 0 makes the whole material dielectric. SkinEdit ignores MetalParam; there BaseDielectricMap.A weights the SkinMap.",
       "en": ""
      }
     },
@@ -1929,6 +1936,290 @@
    }
   },
   {
+   "id": "skin",
+   "section": "skin",
+   "label": {
+    "zh": "皮肤",
+    "en": "Skin"
+   },
+   "params": [
+    {
+     "param": "AddColorUV",
+     "kind": "vec",
+     "label": {
+      "zh": "肤色取色坐标",
+      "en": "Skin colour UV"
+     },
+     "note": {
+      "zh": "SkinMap 不按网格 UV 采样，只在 AddColorUV.xy 这一个坐标上取色，作为整个材质的肤色乘数。取到 0.5 灰时底色不变；BaseDielectricMap.A 为 0 的地方不受影响。",
+      "en": "SkinMap is not sampled with the mesh UVs: one colour is read at AddColorUV.xy and multiplies the whole material. A 0.5 grey changes nothing; areas where BaseDielectricMap.A is 0 are unaffected."
+     }
+    },
+    {
+     "param": "NormalBlendParam",
+     "kind": "float",
+     "label": {
+      "zh": "混合法线强度",
+      "en": "Blend normal strength"
+     },
+     "note": {
+      "zh": "大于 0 读 BlendNormalMap 的 RG，小于 0 读 BA，为 0 不读取。偏移量 = 2 × |NormalBlendParam| × (通道 − 128/255)，加在基础法线 XY 上。",
+      "en": "Above 0 reads BlendNormalMap RG, below 0 reads BA, 0 reads nothing. Offset = 2 × |NormalBlendParam| × (channel − 128/255), added to the base normal XY."
+     }
+    }
+   ]
+  },
+  {
+   "id": "hair_specular",
+   "section": "hair",
+   "label": {
+    "zh": "头发高光",
+    "en": "Hair highlights"
+   },
+   "params": [
+    {
+     "param": "LightDirection",
+     "kind": "vec",
+     "label": {
+      "zh": "高光光向",
+      "en": "Highlight light direction"
+     },
+     "note": {
+      "zh": "固定的世界方向（Y 向上），不跟随场景光源。高光仍受引擎光照与阴影影响。",
+      "en": "A fixed world direction (Y up); it does not follow the scene lights. The highlights are still lit and shadowed by the engine."
+     }
+    },
+    {
+     "param": "UseFlowMap",
+     "kind": "bool",
+     "label": {
+      "zh": "使用发丝走向贴图",
+      "en": "Use flow map"
+     },
+     "note": {
+      "zh": "为 1 时发丝方向取 HairFlowMap 的 RGB（中心 127/255）；为 0 时取网格的副切线。",
+      "en": "At 1 the strand direction comes from HairFlowMap RGB (centre 127/255); at 0 from the mesh bitangent."
+     }
+    },
+    {
+     "param": "Primaly_Anisotropy",
+     "kind": "两层高光共用的起点：沿法线移动高光在发丝上的位置。",
+     "label": {
+      "zh": "高光沿发丝的偏移",
+      "en": "Highlight shift"
+     },
+     "note": {
+      "zh": "Shared starting point of both lobes: moves the highlight along the strand through the normal.",
+      "en": ""
+     }
+    },
+    {
+     "param": "Specular_ShiftOffset",
+     "kind": "主高光位置 = Primaly_Anisotropy − Specular_ShiftOffset × (2 × HSS.B − 254/255)，按 HSS 贴图的 B 通道逐根错开。",
+     "label": {
+      "zh": "主高光抖动",
+      "en": "Primary shift jitter"
+     },
+     "note": {
+      "zh": "Primary position = Primaly_Anisotropy − Specular_ShiftOffset × (2 × HSS.B − 254/255), staggered per strand by the HSS map B channel.",
+      "en": ""
+     }
+    },
+    {
+     "param": "Secondary_ShiftOffset",
+     "kind": "副高光的同一公式，用 Secondary_ShiftOffset。",
+     "label": {
+      "zh": "副高光抖动",
+      "en": "Secondary shift jitter"
+     },
+     "note": {
+      "zh": "The same formula for the secondary lobe, with Secondary_ShiftOffset.",
+      "en": ""
+     }
+    },
+    {
+     "param": "PrimalySpec_Sharpness",
+     "kind": "float",
+     "label": {
+      "zh": "主高光锐度",
+      "en": "Primary sharpness"
+     },
+     "note": {
+      "zh": "越大高光越窄。",
+      "en": "Higher is narrower."
+     }
+    },
+    {
+     "param": "SecondarySpec_Sharpness",
+     "kind": "float",
+     "label": {
+      "zh": "副高光锐度",
+      "en": "Secondary sharpness"
+     },
+     "note": {
+      "zh": "越大高光越窄。",
+      "en": "Higher is narrower."
+     }
+    },
+    {
+     "param": "PrimalySpecularColor",
+     "kind": "color",
+     "label": {
+      "zh": "主高光颜色",
+      "en": "Primary highlight colour"
+     },
+     "note": {
+      "zh": "RGB 是主高光颜色。A 控制 AO 对高光的压暗：高光遮罩 = HSS.G × (2AO + (1 − 2AO) × A)，A 为 1 时不受 AO 影响。",
+      "en": "RGB is the primary highlight colour. A sets how much AO dims the highlights: mask = HSS.G × (2AO + (1 − 2AO) × A); at 1 AO has no effect."
+     },
+     "channels": "rgba"
+    },
+    {
+     "param": "Secondary_Specular_Intensity",
+     "kind": "副高光的颜色取自底色，乘以此强度。",
+     "label": {
+      "zh": "副高光强度",
+      "en": "Secondary intensity"
+     },
+     "note": {
+      "zh": "The secondary lobe takes the base colour, multiplied by this intensity.",
+      "en": ""
+     }
+    },
+    {
+     "param": "Basecolor_Fade",
+     "kind": "输出 = 底色 × Basecolor_Fade + 高光 × 遮罩。小于 1 时底色变暗，高光更突出。",
+     "label": {
+      "zh": "底色保留",
+      "en": "Base colour keep"
+     },
+     "note": {
+      "zh": "Output = base × Basecolor_Fade + highlights × mask. Below 1 the base darkens and the highlights stand out.",
+      "en": ""
+     }
+    },
+    {
+     "param": "UseVertexColor_mask",
+     "kind": "bool",
+     "label": {
+      "zh": "顶点色 A 作高光遮罩",
+      "en": "Vertex alpha mask"
+     },
+     "note": {
+      "zh": "大于 0 时高光再乘以顶点色的 A。",
+      "en": "Above 0 the highlights are also multiplied by the vertex colour alpha."
+     }
+    },
+    {
+     "param": "Use_DefaultSpecular",
+     "kind": "bool",
+     "label": {
+      "zh": "叠加普通高光",
+      "en": "Add default specular"
+     },
+     "note": {
+      "zh": "大于 0 时在发丝高光之外再加一层普通 PBR 高光。",
+      "en": "Above 0 a regular PBR specular layer is added on top of the hair highlights."
+     }
+    }
+   ]
+  },
+  {
+   "id": "hair_shade",
+   "section": "hair",
+   "label": {
+    "zh": "头发阴影与边缘",
+    "en": "Hair shadow and edges"
+   },
+   "params": [
+    {
+     "param": "DeepShadowColor",
+     "kind": "color",
+     "label": {
+      "zh": "深层阴影颜色",
+      "en": "Deep shadow colour"
+     },
+     "note": {
+      "zh": "AO 暗处的底色 = 底色 × lerp(RGB, 1, AO)，按 A 混入。A 同时把写给光照的 AO 抬向 1，避免重复压暗。",
+      "en": "Occluded base colour = base × lerp(RGB, 1, AO), mixed in by A. A also lifts the AO given to lighting towards 1 so it is not darkened twice."
+     },
+     "channels": "rgba"
+    },
+    {
+     "param": "Use_DefaultAlpha",
+     "kind": "bool",
+     "label": {
+      "zh": "使用普通透明度",
+      "en": "Default alpha"
+     },
+     "note": {
+      "zh": "为 0 时透明度经过下面的边缘淡出与 AO 淡出；大于 0 时只用普通透明度。",
+      "en": "At 0 opacity goes through the edge and AO fades below; above 0 only the plain opacity is used."
+     }
+    },
+    {
+     "param": "EdgeFade",
+     "kind": "按 |N·V| 淡出侧面的发片，只影响透明裁剪，不影响高光。",
+     "label": {
+      "zh": "边缘淡出",
+      "en": "Edge fade"
+     },
+     "note": {
+      "zh": "Fades strands seen edge-on by |N·V|; affects clipping only, not highlights.",
+      "en": ""
+     }
+    },
+    {
+     "param": "EdgeWidth",
+     "kind": "float",
+     "label": {
+      "zh": "边缘淡出宽度",
+      "en": "Edge fade width"
+     },
+     "note": {
+      "zh": "EdgeFade 的过渡宽度，0 按极小值处理。",
+      "en": "Transition width of EdgeFade; 0 is treated as a tiny value."
+     }
+    },
+    {
+     "param": "AO_Fade_Alpha",
+     "kind": "AO 暗的地方改变透明度的过渡曲线：a + (1 − AO) × AO_Fade_Alpha × (3·sat(2a) − a − 2·sat(2a − 1))。",
+     "label": {
+      "zh": "AO 淡出透明度",
+      "en": "AO alpha fade"
+     },
+     "note": {
+      "zh": "Reshapes opacity where AO is dark: a + (1 − AO) × AO_Fade_Alpha × (3·sat(2a) − a − 2·sat(2a − 1)).",
+      "en": ""
+     }
+    },
+    {
+     "param": "Hair_Height_Depth",
+     "kind": "float",
+     "label": {
+      "zh": "高度深度（PDO）",
+      "en": "Height depth (PDO)"
+     },
+     "note": {
+      "zh": "Hair_NoPDO 不读取此参数。",
+      "en": "Not read by Hair_NoPDO."
+     }
+    },
+    {
+     "param": "UseAO_Height",
+     "kind": "bool",
+     "label": {
+      "zh": "AO 用高度（PDO）",
+      "en": "AO from height (PDO)"
+     },
+     "note": {
+      "zh": "Hair_NoPDO 不读取此参数。",
+      "en": "Not read by Hair_NoPDO."
+     }
+    }
+   ]
+  },
+  {
    "id": "hairover",
    "section": "hair",
    "label": {
@@ -1978,6 +2269,18 @@
      "label": {
       "zh": "A / B 过渡偏移",
       "en": "A / B shift"
+     }
+    },
+    {
+     "param": "PrimaryUV_OverMap",
+     "kind": "bool",
+     "label": {
+      "zh": "叠色贴图用第一套 UV",
+      "en": "Over map on UV1"
+     },
+     "note": {
+      "zh": "大于 0 时 HairOverMap 用第一套 UV，否则用第二套。",
+      "en": "Above 0 HairOverMap uses the first UV set, otherwise the second."
      }
     }
    ]

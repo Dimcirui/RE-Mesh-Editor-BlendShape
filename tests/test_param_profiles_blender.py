@@ -35,10 +35,22 @@ def main():
 	print("PASS Wilds materials get meanings from the shared dictionary by parameter name", flush=True)
 
 	# a master that shares only some names still gets those
-	other = profiles.matchProfile("MHWILDS", ["ColorParam", "LightDirection", "Primaly_Anisotropy"])
-	assert other is not None and other.entries("ColorParam") and not other.entries("LightDirection")
+	other = profiles.matchProfile("MHWILDS", ["ColorParam", "UnknownParam"])
+	assert other is not None and other.entries("ColorParam") and not other.entries("UnknownParam")
 	assert profiles.matchProfile("MHWILDS", ["NothingKnown"]) is None
 	print("PASS other masters get the shared names, unknown materials get nothing", flush=True)
+
+	# skin and hair masters
+	hair = profiles.matchProfile("MHWILDS", ["ColorParam", "LightDirection", "Primaly_Anisotropy", "DeepShadowColor", "AddColorUV", "NormalBlendParam"])
+	saved = i18n.get_language()
+	try:
+		i18n.set_language("ZH")
+		assert hair.summary("LightDirection") == "头发高光 · 高光光向", hair.summary("LightDirection")
+		assert hair.summary("AddColorUV") == "皮肤 · 肤色取色坐标", hair.summary("AddColorUV")
+		assert hair.entries("DeepShadowColor") and hair.entries("NormalBlendParam")
+	finally:
+		i18n.set_language(saved)
+	print("PASS SkinEdit and hair parameters are described", flush=True)
 
 	# a main profile wins over the dictionary for the names it describes
 	fake_main = {"format": 1, "id": "main", "label": {"en": "Main"}, "match": {"all": ["ColorParam"]},
