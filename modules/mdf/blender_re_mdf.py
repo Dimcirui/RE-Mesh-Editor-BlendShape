@@ -77,6 +77,9 @@ def resolveMDFGameNameConflict(gameName,mdfFile,filePath):
 	elif gameName == "RE9":#Onimusha WotS shares mdf version 51, it uses a different material entry layout
 		if mdfFile.layout == MDF_LAYOUT_ONIWOTS:
 			realGameName = "ONIWOTS"
+		#DD2 after title update 3.2 also uses mdf2.51; its meshes and textures have their own versions
+		elif getAdjacentFileVersion(rootPath,".mesh") == 260421070 or getAdjacentFileVersion(rootPath,".tex") == 251211553:
+			realGameName = "DD2"
 	if realGameName == None:
 		realGameName = gameName
 	return realGameName

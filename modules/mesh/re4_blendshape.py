@@ -476,7 +476,8 @@ def _warn_lane_overflow(face_table, lod_range):
 	"""Face-table lanes are 10 bits: one 1536-index block holds 1024 vertices.
 
 	Vanilla blocks stay at or below 968; a triangle soup can exceed it, and the
-	lanes of those blocks then wrap.
+	lanes of those blocks then wrap. _canonical_tables reorders triangles to
+	avoid this; what is left here could not be reordered to fit.
 	"""
 	canonical = np.frombuffer(face_table, dtype="<u4") & 0x3FFFFF
 	starts = []
@@ -510,14 +511,17 @@ def finalize_re4_export(re_mesh):
 	# Twins are rows with the same position and normals within 1 degree.
 	# Blender vertex identity is not used: imported UV-seam twins are separate
 	# Blender vertices, and keeping them apart would show as normal seams.
+	# Triangles may be reordered to fit the canonical lanes (written back).
+	face_buffer = bytearray(mesh_header.faceBuffer)
 	face_table, vertex_table = wilds._canonical_tables(
 		re_mesh,
 		0,
-		bytes(mesh_header.faceBuffer),
+		face_buffer,
 		bytes(mesh_header.vertexBuffer),
 		mesh_header.vertexElementList,
 		lod_range,
 	)
+	mesh_header.faceBuffer = face_buffer
 	_warn_lane_overflow(face_table, lod_range)
 	offset = int(re_mesh.fileHeader.normalRecalcOffset)
 	vertex_table_offset = offset + NORMAL_RECALC_HEADER_BYTES
