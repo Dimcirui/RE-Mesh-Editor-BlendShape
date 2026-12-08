@@ -15,6 +15,7 @@ from bpy.props import (StringProperty,
 from .file_re_mdf import gameNameMDFVersionDict
 from .blender_re_mesh_mdf import importMDF
 from .re_mdf_presets import reloadPresets
+from .re_mdf_param_profiles import profileForMaterial
 from .re_mdf_live_preview import STRUCTURAL_PROPS,propertyValues,updatePropertyNode,requestLivePreviewUpdate
 
 
@@ -577,7 +578,16 @@ class MESH_UL_MDFPropertyList(bpy.types.UIList):
 		col2 = split.column()
 		row = col2.row()
 		col2.alignment='RIGHT'
-		col1.label(text = item.prop_name,icon = "MODIFIER" if item.prop_name in editablePropsSet else "NONE")
+		matched = profileForMaterial(data,context)
+		meaning = matched.summary(item.prop_name) if matched else ""
+		if meaning:
+			nameSplit = col1.split(factor=0.55)
+			nameSplit.label(text = item.prop_name,icon = "MODIFIER" if item.prop_name in editablePropsSet else "NONE")
+			meaningRow = nameSplit.row()
+			meaningRow.enabled = False
+			meaningRow.label(text = meaning)
+		else:
+			col1.label(text = item.prop_name,icon = "MODIFIER" if item.prop_name in editablePropsSet else "NONE")
 		if item.data_type == 'VEC4':
 			row.prop(item, "float_vector_value")
 		elif item.data_type == 'FLOAT':
@@ -601,9 +611,12 @@ class MESH_UL_MDFPropertyList(bpy.types.UIList):
 		
 		# Initialize with all items visible
 		if self.filterString:
+			search = self.filterString.lower()
+			matched = profileForMaterial(data,context)
 			filtered = [self.bitflag_filter_item] * len(items)
 			for i, item in enumerate(items):
-				if self.filterString.lower() not in item.prop_name.lower():
+				meaning = matched.summary(item.prop_name).lower() if matched else ""
+				if search not in item.prop_name.lower() and search not in meaning:
 					filtered[i] &= ~self.bitflag_filter_item
 		return filtered, ordered
 

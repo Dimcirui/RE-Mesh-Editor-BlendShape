@@ -1,0 +1,339 @@
+"""Parameter meanings for MDF materials, read from material profile files.
+
+A profile describes the parameters of one master material (mmtr): a display
+name, a group and a note for each parameter or parameter component. The files
+use the material profile format of Armor Variant Manager (format 1) and are
+copied from it unchanged, one folder per game: param_profiles/<GAME>/*.json.
+
+A profile is picked by the material's parameter names, not by its mmtr path,
+so every mdf2 made from the same master material is recognized:
+- "all" names must all exist, "any" needs one of them, "none" must not exist.
+- Of the main profiles that match, the highest "priority" wins.
+- Add-on profiles ("addon": true) add their groups after the main profile
+  whenever they match.
+
+Profiles only annotate. Every parameter stays listed and editable, including
+the ones a profile leaves out or lists under "ignore".
+"""
+
+import json
+import os
+
+import bpy
+
+PROFILE_DIR = os.path.join(os.path.dirname(__file__), "param_profiles")
+PROFILE_FORMAT = 1
+
+_profilesByGame = None
+_matchCache = {}
+
+_UI_TEXT = {
+	"zh": {
+		"profile": "参数含义",
+		"uses_texture": "依赖贴图",
+		"range": "常用范围",
+		"hard_range": "数值上下限",
+		"advanced": "进阶",
+		"options": "选项",
+		"components": "分量",
+		"no_meaning": "这份映射没有写这个参数的含义",
+		"color_rgb": "颜色 (RGB)",
+		"color_rgba": "颜色 (RGBA)",
+		"whole": "整个参数",
+	},
+	"en": {
+		"profile": "Parameter meanings",
+		"uses_texture": "Uses texture",
+		"range": "Usual range",
+		"hard_range": "Limits",
+		"advanced": "Advanced",
+		"options": "Options",
+		"components": "Components",
+		"no_meaning": "This profile does not describe this parameter",
+		"color_rgb": "Colour (RGB)",
+		"color_rgba": "Colour (RGBA)",
+		"whole": "Whole parameter",
+	},
+}
+
+
+def language():
+	"""Chinese when Blender's interface is translated to Chinese, else English."""
+	try:
+		view = bpy.context.preferences.view
+		if not getattr(view, "use_translate_interface", True):
+			return "en"
+		if bpy.app.translations.locale.lower().startswith("zh"):
+			return "zh"
+	except Exception:
+		pass
+	return "en"
+
+
+def text(key):
+	return _UI_TEXT[language()].get(key, _UI_TEXT["en"][key])
+
+
+def localized(value):
+	"""Pick the current language from a {"zh": ..., "en": ...} value."""
+	if isinstance(value, dict):
+		lang = language()
+		return value.get(lang) or value.get("en") or value.get("zh") or ""
+	return value if value is not None else ""
+
+
+def _loadProfiles():
+	profilesByGame = {}
+	if not os.path.isdir(PROFILE_DIR):
+		return profilesByGame
+	for gameName in sorted(os.listdir(PROFILE_DIR)):
+		gameDir = os.path.join(PROFILE_DIR, gameName)
+		if not os.path.isdir(gameDir):
+			continue
+		profiles = []
+		for fileName in sorted(os.listdir(gameDir)):
+			if not fileName.lower().endswith(".json"):
+				continue
+			path = os.path.join(gameDir, fileName)
+			try:
+				with open(path, "r", encoding="utf-8") as file:
+					profile = json.load(file)
+			except (OSError, ValueError) as error:
+				print(f"RE MDF: could not read parameter profile {path}: {error}")
+				continue
+			if profile.get("format") != PROFILE_FORMAT:
+				print(f"RE MDF: skipped parameter profile {path}: unsupported format {profile.get('format')}")
+				continue
+			profiles.append(profile)
+		if profiles:
+			profilesByGame[gameName.upper()] = profiles
+	return profilesByGame
+
+
+def reloadProfiles():
+	global _profilesByGame
+	_profilesByGame = _loadProfiles()
+	_matchCache.clear()
+
+
+def profilesForGame(gameName):
+	if _profilesByGame is None:
+		reloadProfiles()
+	return _profilesByGame.get((gameName or "").upper(), [])
+
+
+def _matches(profile, names):
+	rule = profile.get("match", {})
+	if any(name not in names for name in rule.get("all", [])):
+		return False
+	anyNames = rule.get("any", [])
+	if anyNames and not any(name in names for name in anyNames):
+		return False
+	if any(name in names for name in rule.get("none", [])):
+		return False
+	return True
+
+
+class MatchedProfile:
+	"""The profiles that apply to one material, indexed by parameter name."""
+
+	def __init__(self, main, addons):
+		self.main = main
+		self.addons = addons
+		self.profiles = ([main] if main else []) + addons
+		self.entriesByParam = {}
+		for profile in self.profiles:
+			sections = {section.get("id"): section for section in profile.get("sections", [])}
+			for group in profile.get("groups", []):
+				section = sections.get(group.get("section"))
+				for item in group.get("params", []):
+					self.entriesByParam.setdefault(item.get("param"), []).append((profile, section, group, item))
+
+	def title(self):
+		return " + ".join(localized(profile.get("label")) or profile.get("id", "") for profile in self.profiles)
+
+	def entries(self, paramName):
+		return self.entriesByParam.get(paramName, [])
+
+	def summary(self, paramName):
+		"""Short meaning for a list row."""
+		entries = self.entries(paramName)
+		if not entries:
+			return ""
+		groups = []
+		for _profile, _section, group, _item in entries:
+			if group not in groups:
+				groups.append(group)
+		parts = []
+		for group in groups:
+			groupLabel = localized(group.get("label"))
+			itemLabels = []
+			for _profile, _section, entryGroup, item in entries:
+				if entryGroup is group:
+					label = localized(item.get("label"))
+					if label and label not in itemLabels:
+						itemLabels.append(label)
+			if len(itemLabels) == 1 and itemLabels[0] == groupLabel:
+				parts.append(groupLabel)
+			elif itemLabels:
+				parts.append(f"{groupLabel} · {' / '.join(itemLabels)}")
+			else:
+				parts.append(groupLabel)
+		return "; ".join(parts)
+
+
+def matchProfile(gameName, paramNames):
+	"""Return the MatchedProfile for a material, or None when nothing matches."""
+	names = frozenset(paramNames)
+	key = ((gameName or "").upper(), names)
+	if key in _matchCache:
+		return _matchCache[key]
+	main = None
+	addons = []
+	for profile in profilesForGame(gameName):
+		if not _matches(profile, names):
+			continue
+		if profile.get("addon"):
+			addons.append(profile)
+		elif main is None or profile.get("priority", 0) > main.get("priority", 0):
+			main = profile
+	result = MatchedProfile(main, addons) if (main or addons) else None
+	if len(_matchCache) > 256:
+		_matchCache.clear()
+	_matchCache[key] = result
+	return result
+
+
+def materialGameName(reMDFMaterial, context=None):
+	gameName = getattr(reMDFMaterial, "gameName", "")
+	if not gameName and context is not None:
+		toolPanel = getattr(context.scene, "re_mdf_toolpanel", None)
+		gameName = getattr(toolPanel, "activeGame", "") if toolPanel else ""
+	return gameName
+
+
+def profileForMaterial(reMDFMaterial, context=None):
+	gameName = materialGameName(reMDFMaterial, context)
+	if not profilesForGame(gameName):
+		return None
+	return matchProfile(gameName, (item.prop_name for item in reMDFMaterial.propertyList_items))
+
+
+def _textWidth(value):
+	return sum(1.0 if ord(char) > 0x2E7F else 0.55 for char in value)
+
+
+def wrapText(value, maxWidth):
+	"""Split text into lines of at most maxWidth (in em) for layout.label."""
+	lines = []
+	for paragraph in str(value).split("\n"):
+		line = ""
+		width = 0.0
+		for word in _splitWords(paragraph):
+			wordWidth = _textWidth(word)
+			if line and width + wordWidth > maxWidth:
+				lines.append(line.rstrip())
+				line = word.lstrip()
+				width = _textWidth(line)
+			else:
+				line += word
+				width += wordWidth
+		lines.append(line.rstrip())
+	return lines
+
+
+def _splitWords(value):
+	"""Words for wrapping: CJK characters break anywhere, other text at spaces."""
+	words = []
+	current = ""
+	for char in value:
+		if ord(char) > 0x2E7F:
+			if current:
+				words.append(current)
+				current = ""
+			words.append(char)
+		elif char == " ":
+			words.append(current + " ")
+			current = ""
+		else:
+			current += char
+	if current:
+		words.append(current)
+	return words
+
+
+def _formatNumber(value):
+	return f"{value:g}" if isinstance(value, (int, float)) else str(value)
+
+
+def _drawWrapped(layout, value, maxWidth):
+	for line in wrapText(value, maxWidth):
+		layout.label(text=line)
+
+
+def _enumOptions(profile, item):
+	options = item.get("options")
+	if options is None and item.get("enum"):
+		options = profile.get("enums", {}).get(item["enum"], [])
+	return options or []
+
+
+def drawParamDetails(layout, context, matched, paramName):
+	"""Draw the meaning of one parameter under the property list."""
+	entries = matched.entries(paramName)
+	box = layout.box()
+	region = context.region
+	scale = context.preferences.view.ui_scale
+	maxWidth = max(12.0, (region.width / (scale * 12.0)) - 4.0) if region else 30.0
+	if not entries:
+		box.label(text=f"{paramName}: {text('no_meaning')}", icon="INFO")
+		return
+	shownGroups = []
+	for profile, section, group, item in entries:
+		if group not in shownGroups:
+			shownGroups.append(group)
+			header = localized(group.get("label"))
+			if section:
+				header = f"{localized(section.get('label'))} › {header}"
+			box.label(text=header, icon="INFO")
+			if group.get("note"):
+				_drawWrapped(box, localized(group["note"]), maxWidth)
+			if group.get("needs_texture"):
+				box.label(text=f"{text('uses_texture')}: {group['needs_texture']}")
+		col = box.column(align=True)
+		component = item.get("component")
+		kind = item.get("kind")
+		if kind == "color":
+			where = text("color_rgba") if item.get("channels") == "rgba" else text("color_rgb")
+		elif component:
+			where = component
+		elif kind == "vec":
+			where = "xyzw"
+		else:
+			where = text("whole")
+		title = f"[{where}] {localized(item.get('label'))}"
+		tier = item.get("tier", group.get("tier"))
+		if tier == "more":
+			title += f"  ({text('advanced')})"
+		col.label(text=title)
+		details = []
+		if kind == "float" and ("min" in item or "max" in item):
+			details.append(f"{text('range')} {_formatNumber(item.get('min', 0))} – {_formatNumber(item.get('max', 1))}")
+		if "hard_min" in item or "hard_max" in item:
+			details.append(f"{text('hard_range')} {_formatNumber(item.get('hard_min', '-'))} – {_formatNumber(item.get('hard_max', '-'))}")
+		if details:
+			col.label(text="    " + ", ".join(details))
+		options = _enumOptions(profile, item)
+		if options:
+			optionText = ", ".join(f"{_formatNumber(option.get('value'))} = {localized(option.get('label'))}" for option in options)
+			for line in wrapText(f"{text('options')}: {optionText}", maxWidth - 2):
+				col.label(text="    " + line)
+		labels = item.get("labels")
+		if labels:
+			componentLabels = localized(labels) or []
+			componentText = ", ".join(f"{axis} = {label}" for axis, label in zip("xyzw", componentLabels))
+			for line in wrapText(f"{text('components')}: {componentText}", maxWidth - 2):
+				col.label(text="    " + line)
+		if item.get("note"):
+			for line in wrapText(localized(item["note"]), maxWidth - 2):
+				col.label(text="    " + line)

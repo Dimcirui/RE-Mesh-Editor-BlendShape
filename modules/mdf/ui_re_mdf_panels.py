@@ -5,6 +5,7 @@ from bpy.types import (Panel,
 					   Operator,
 					   PropertyGroup,
 					   )
+from .re_mdf_param_profiles import profileForMaterial,drawParamDetails,text as profileText
 
 
 def tag_redraw(context, space_type="PROPERTIES", region_type="WINDOW"):
@@ -249,6 +250,9 @@ class OBJECT_PT_MDFMaterialPropertyListPanel(Panel):
 		col1 = split.column()
 		col2 = split.column()
 		col2.label(text = f"Property Count: {str(len(obj.re_mdf_material.propertyList_items))}")
+		matched = profileForMaterial(re_mdf_material,context)
+		if matched:
+			col2.label(text = f"{profileText('profile')}: {matched.title()}",icon = "INFO")
 		col2.template_list(
 			listtype_name = "MESH_UL_MDFPropertyList", 
 			list_id = "",
@@ -259,6 +263,9 @@ class OBJECT_PT_MDFMaterialPropertyListPanel(Panel):
 			rows = 6,
 			type='DEFAULT'
 			)
+		items = re_mdf_material.propertyList_items
+		if matched and 0 <= re_mdf_material.propertyList_index < len(items):
+			drawParamDetails(col2,context,matched,items[re_mdf_material.propertyList_index].prop_name)
 		
 class OBJECT_PT_MDFMaterialTextureBindingListPanel(Panel):
 	bl_label = "Texture Bindings"
