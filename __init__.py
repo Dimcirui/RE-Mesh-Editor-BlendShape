@@ -1578,6 +1578,10 @@ class ExportREFBXSkel(bpy.types.Operator, ExportHelper):
 	   name = "RE9: New Bones Copy Parent Axes",
 	   description = "RE9 only. Bones added in Blender are written with the rotation of their direct parent bone, ignoring how they are rotated in Blender. Chain data made from the Blender orientation will not match these bones",
 	   default = False)
+	usePose : BoolProperty(
+	   name = "Use Current Pose",
+	   description = "Write the armature's current pose to the file. Turn off to write the rest pose, which should match the bind pose of the meshes",
+	   default = True)
 	targetArmature : StringProperty(
 	   name = "",
 	   description = "Set the armature to be exported",
@@ -1611,6 +1615,7 @@ class ExportREFBXSkel(bpy.types.Operator, ExportHelper):
 		layout.prop(self,"filename_ext")
 		layout.label(text = "FBXSkel Armature:")
 		layout.prop_search(self, "targetArmature",bpy.data,"objects",icon = "ARMATURE_DATA")
+		layout.prop(self, "usePose")
 		if self.filename_ext == ".8":
 			layout.prop(self, "re9NewBonesCopyParent")
 		if self.targetArmature in bpy.data.objects:
@@ -1630,7 +1635,7 @@ class ExportREFBXSkel(bpy.types.Operator, ExportHelper):
 			row.alert=True
 	
 	def execute(self, context):
-		success = exportFBXSkelFile(self.filepath,self.targetArmature,copyParentForNewBones = self.re9NewBonesCopyParent)
+		success = exportFBXSkelFile(self.filepath,self.targetArmature,usePose = self.usePose,copyParentForNewBones = self.re9NewBonesCopyParent)
 		if success:
 			self.report({"INFO"},"Exported RE FBXSkel successfully.")
 			bpy.data.objects[self.targetArmature]["BatchExport_path"] = self.filepath
