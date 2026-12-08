@@ -2043,9 +2043,12 @@ def register():
 	addon_updater_ops.register(bl_info)
 	for classEntry in classes:
 		bpy.utils.register_class(classEntry)
+from .modules import i18n
 		
 	bpy.utils.register_class(IMPORT_MT_re_mesh_editor)
 	bpy.utils.register_class(EXPORT_MT_re_mesh_editor)
+	#Language switch first, so its panel heads the RE Mesh tab
+	i18n.register(classes)
 	
 	if (3, 3, 0) > bpy.app.version:
 		bpy.utils.register_class(GU_PT_collection_custom_properties)
@@ -2096,7 +2099,8 @@ def unregister():
 	
 	if (3, 3, 0) > bpy.app.version:
 		bpy.utils.unregister_class(GU_PT_collection_custom_properties)
-		
+	i18n.unregister()
+
 	
 	#bpy.types.TOPBAR_MT_file_import.remove(re_mesh_import)
 	#bpy.types.TOPBAR_MT_file_export.remove(re_mesh_export)

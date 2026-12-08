@@ -5,6 +5,7 @@ import os
 import time
 from pathlib import Path
 import bpy
+from ..i18n import T, op, prop, prop_search
 import numpy as np
 from bpy.app.handlers import persistent
 from .sfur_preview_math import bilinear_repeat, generate_shells, normalize
@@ -431,21 +432,21 @@ class WM_OT_RemoveSFurPreview(bpy.types.Operator):
 def draw_controls(layout,context,choose_collection=False):
     panel=context.scene.re_mdf_toolpanel
     box=layout.box()
-    box.label(text='Static Shell Fur Preview')
+    box.label(text = T('Static Shell Fur Preview'))
     if choose_collection:
-        box.prop_search(panel,'sFurCollection',bpy.data,'collections',text='SFur Collection')
+        prop_search(box, panel,'sFurCollection',bpy.data,'collections',text='SFur Collection')
     row=box.row(align=True)
     row.enabled=panel.sFurCollection is not None and panel.meshCollection is not None and panel.activeGame == 'MHWILDS'
-    row.operator('re_sfur.apply_sfur',text='Build / Refresh',icon='CURVES_DATA')
-    row.operator('re_sfur.remove_preview',text='Remove',icon='X')
+    op(row, 're_sfur.apply_sfur',text='Build / Refresh',icon='CURVES_DATA')
+    op(row, 're_sfur.remove_preview',text='Remove',icon='X')
     if panel.sFurCollection is not None:
         names={o.re_sfur_data.materialName for o in panel.sFurCollection.all_objects if o.get('~TYPE') == 'RE_SFUR_ENTRY'}
         missing=[m for m in bpy.data.materials if m.get(FUR_NOISE_MISSING) and m.name.split('.',1)[0] in names]
         if missing:
-            box.label(text='FurNoiseMap not found; fur strands cannot be previewed.',icon='ERROR')
+            box.label(text = T('FurNoiseMap not found; fur strands cannot be previewed.'),icon='ERROR')
             box.label(text=str(missing[0][FUR_NOISE_MISSING])[:110])
-            box.label(text='Add its chunk path, then Apply Active MDF.')
+            box.label(text = T('Add its chunk path, then Apply Active MDF.'))
     errors=[o.get('re_sfur_error') for o in previews() if o.get('re_sfur_mesh_collection') == panel.meshCollection and o.get('re_sfur_error')]
     if errors:
-        box.label(text='Preview update failed; use Build / Refresh.',icon='ERROR')
+        box.label(text = T('Preview update failed; use Build / Refresh.'),icon='ERROR')
         box.label(text=str(errors[0])[:110])

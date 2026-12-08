@@ -225,16 +225,6 @@ class MDFToolPanelPropertyGroup(bpy.types.PropertyGroup):
 				("RE9", "Resident Evil 9", ""),
 			  ]
 		)
-	paramMeaningLanguage: EnumProperty(
-		name="",
-		description="Language of the parameter meanings shown in the property list",
-		items=[
-				("AUTO", "Auto", "Chinese when Blender's interface is translated to Chinese, else English"),
-				("ZH", "中文", "Chinese"),
-				("EN", "English", "English"),
-			  ],
-		default="AUTO",
-		)
 	materialPresets: EnumProperty(
 		name="",
 		description="Set preset to be used by Add Material Preset button",

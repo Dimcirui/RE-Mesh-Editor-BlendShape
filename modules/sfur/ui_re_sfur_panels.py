@@ -1,4 +1,5 @@
 import bpy
+from ..i18n import T, op, prop, prop_search
 
 from bpy.types import (Panel,
 					   Menu,
@@ -33,11 +34,11 @@ class OBJECT_PT_SFurObjectModePanel(Panel):
 		layout = self.layout
 		scene = context.scene
 		re_mdf_toolpanel = scene.re_mdf_toolpanel
-		layout.operator("re_sfur.create_sfur_collection",icon = "COLLECTION_NEW")
-		layout.label(text = "Active SFur Collection")
-		layout.prop_search(re_mdf_toolpanel, "sFurCollection",bpy.data,"collections",icon = "COLLECTION_COLOR_08")
-		layout.operator("re_sfur.add_sfur_entry")
-		layout.operator("re_sfur.reindex_entries")
+		op(layout, "re_sfur.create_sfur_collection",icon = "COLLECTION_NEW")
+		layout.label(text = T("Active SFur Collection"))
+		prop_search(layout, re_mdf_toolpanel, "sFurCollection",bpy.data,"collections",icon = "COLLECTION_COLOR_08")
+		op(layout, "re_sfur.add_sfur_entry")
+		op(layout, "re_sfur.reindex_entries")
 		from .blender_sfur_preview import draw_controls
 		draw_controls(layout,context)
 		
@@ -62,7 +63,7 @@ class OBJECT_PT_SFurEntryPanel(Panel):
 		layout = self.layout
 		obj = context.active_object
 		re_sfur_data = obj.re_sfur_data
-		layout.label(text="Static preview; wind and physics are not simulated.")
+		layout.label(text = T("Static preview; wind and physics are not simulated."))
 		from .blender_sfur_preview import draw_controls
 		draw_controls(layout,context)
 		split = layout.split(factor=0.025)
@@ -75,21 +76,21 @@ class OBJECT_PT_SFurEntryPanel(Panel):
 		col4.use_property_split = True
 		
 		col4.separator()
-		col4.prop(re_sfur_data, "materialName")
-		col4.prop(re_sfur_data, "groomingTexturePath")
-		col4.prop(re_sfur_data, "shellCount")
-		col4.prop(re_sfur_data, "shellThinType")
-		col4.prop(re_sfur_data, "groomingTexCoordType")
-		col4.prop(re_sfur_data, "shellHeight",slider = True)
-		col4.prop(re_sfur_data, "bendRate",slider = True)
-		col4.prop(re_sfur_data, "bendRootRate",slider = True)
-		col4.prop(re_sfur_data, "normalTransformRate",slider = True)
-		col4.prop(re_sfur_data, "stiffness",slider = True)
-		col4.prop(re_sfur_data, "stiffnessDistribution",slider = True)
-		col4.prop(re_sfur_data, "springCoefficient",slider = True)
-		col4.prop(re_sfur_data, "damping",slider = True)
-		col4.prop(re_sfur_data, "gravityForceScale",slider = True)
-		col4.prop(re_sfur_data, "directWindForceScale",slider = True)
-		col4.prop(re_sfur_data, "isForceTwoSide")
-		col4.prop(re_sfur_data, "isForceAlphaTest")
-		col4.prop(re_sfur_data, "unknownFlag")
+		prop(col4, re_sfur_data, "materialName")
+		prop(col4, re_sfur_data, "groomingTexturePath")
+		prop(col4, re_sfur_data, "shellCount")
+		prop(col4, re_sfur_data, "shellThinType")
+		prop(col4, re_sfur_data, "groomingTexCoordType")
+		prop(col4, re_sfur_data, "shellHeight",slider = True)
+		prop(col4, re_sfur_data, "bendRate",slider = True)
+		prop(col4, re_sfur_data, "bendRootRate",slider = True)
+		prop(col4, re_sfur_data, "normalTransformRate",slider = True)
+		prop(col4, re_sfur_data, "stiffness",slider = True)
+		prop(col4, re_sfur_data, "stiffnessDistribution",slider = True)
+		prop(col4, re_sfur_data, "springCoefficient",slider = True)
+		prop(col4, re_sfur_data, "damping",slider = True)
+		prop(col4, re_sfur_data, "gravityForceScale",slider = True)
+		prop(col4, re_sfur_data, "directWindForceScale",slider = True)
+		prop(col4, re_sfur_data, "isForceTwoSide")
+		prop(col4, re_sfur_data, "isForceAlphaTest")
+		prop(col4, re_sfur_data, "unknownFlag")

@@ -21,6 +21,8 @@ import os
 
 import bpy
 
+from ..i18n import is_chinese
+
 PROFILE_DIR = os.path.join(os.path.dirname(__file__), "param_profiles")
 PROFILE_FORMAT = 1
 
@@ -58,22 +60,8 @@ _UI_TEXT = {
 
 
 def language():
-	"""The language chosen in the MDF tool panel; Auto follows Blender's interface language."""
-	try:
-		toolPanel = getattr(bpy.context.scene, "re_mdf_toolpanel", None)
-		choice = getattr(toolPanel, "paramMeaningLanguage", "AUTO") if toolPanel else "AUTO"
-		if choice == "ZH":
-			return "zh"
-		if choice == "EN":
-			return "en"
-		view = bpy.context.preferences.view
-		if not getattr(view, "use_translate_interface", True):
-			return "en"
-		if bpy.app.translations.locale.lower().startswith("zh"):
-			return "zh"
-	except Exception:
-		pass
-	return "en"
+	"""The addon language set by the switch at the top of the RE Mesh sidebar tab."""
+	return "zh" if is_chinese() else "en"
 
 
 def text(key):

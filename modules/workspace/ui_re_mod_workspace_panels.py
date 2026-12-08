@@ -1,4 +1,5 @@
 import bpy
+from ..i18n import T, op, prop, prop_search
 
 from bpy.types import (Panel,
 					   Menu,
@@ -34,20 +35,20 @@ class OBJECT_PT_REModWorkspacePanel(Panel):
 		layout = self.layout
 		obj = context.active_object
 		re_modworkspace_toolpanel = context.scene.re_modworkspace_toolpanel
-		layout.operator("re_mod_workspace.create_mod_workspace", icon = "WORKSPACE", text = "Create Mod Workspace" if "modWorkspace_setup" not in bpy.context.scene else "Edit Mod Workspace")
-		layout.operator("re_mod_workspace.edit_modinfo", icon = "CURRENT_FILE")
-		layout.operator("re_mod_workspace.open_mod_workspace", icon = "FILE_FOLDER")
+		op(layout, "re_mod_workspace.create_mod_workspace", icon = "WORKSPACE", text = "Create Mod Workspace" if "modWorkspace_setup" not in bpy.context.scene else "Edit Mod Workspace")
+		op(layout, "re_mod_workspace.edit_modinfo", icon = "CURRENT_FILE")
+		op(layout, "re_mod_workspace.open_mod_workspace", icon = "FILE_FOLDER")
 		panelHeader,panelBody = layout.panel(idname = "OBJECT_PT_re_mod_workspace_porting_panel",default_closed = True)
-		panelHeader.label(text="Porting Tools")
+		panelHeader.label(text = T("Porting Tools"))
 		if panelBody:
-			panelBody.operator("re_mod_workspace.convert_to_re_engine", icon = "FULLSCREEN_EXIT")
-			#panelBody.operator("re_mod_workspace.texture_packer", icon = "IMAGE_ZDEPTH")#Not implemented yet
+			op(panelBody, "re_mod_workspace.convert_to_re_engine", icon = "FULLSCREEN_EXIT")
+			#op(panelBody, "re_mod_workspace.texture_packer", icon = "IMAGE_ZDEPTH")#Not implemented yet
 		
 		panelHeader,panelBody = layout.panel(idname = "OBJECT_PT_re_mod_workspace_file_tracking_panel",default_closed = True)
-		panelHeader.label(text="File Tracking - ON" if context.window_manager.enableModFileTracking else "File Tracking - OFF" ,icon = "RECORD_ON" if context.window_manager.enableModFileTracking else "RECORD_OFF")
+		panelHeader.label(text=T("File Tracking - ON" if context.window_manager.enableModFileTracking else "File Tracking - OFF") ,icon = "RECORD_ON" if context.window_manager.enableModFileTracking else "RECORD_OFF")
 		if panelBody:
-			panelBody.operator("re_mod_workspace.toggle_mod_file_tracking",icon = "TRACKER")
-			panelBody.operator("re_mod_workspace.copy_mod_files_to_game_dir",icon="DUPLICATE")
-			panelBody.operator("re_mod_workspace.uninstall_mod_files_from_game_dir",icon="TRASH")
-			panelBody.operator("re_mod_workspace.launch_game",icon = "PLAY")
+			op(panelBody, "re_mod_workspace.toggle_mod_file_tracking",icon = "TRACKER")
+			op(panelBody, "re_mod_workspace.copy_mod_files_to_game_dir",icon="DUPLICATE")
+			op(panelBody, "re_mod_workspace.uninstall_mod_files_from_game_dir",icon="TRASH")
+			op(panelBody, "re_mod_workspace.launch_game",icon = "PLAY")
 		

@@ -1,4 +1,5 @@
 import bpy
+from ..i18n import T, op, prop, prop_search
 
 from bpy.types import (Panel,
 					   Menu,
@@ -34,18 +35,18 @@ class OBJECT_PT_MDFObjectModePanel(Panel):
 		scene = context.scene
 		re_mdf_toolpanel = scene.re_mdf_toolpanel
 		row = layout.row(align = True)
-		row.operator("re_mdf.importfile", text = "Import MDF", icon = "IMPORT")
-		row.operator("re_mdf.exportfile", text = "Export MDF", icon = "EXPORT")
+		op(row, "re_mdf.importfile", text = "Import MDF", icon = "IMPORT")
+		op(row, "re_mdf.exportfile", text = "Export MDF", icon = "EXPORT")
 		row = layout.row(align = True)
-		row.operator("re_mesh.importfile", text = "Import Mesh", icon = "IMPORT")
-		row.operator("re_mesh.exportfile", text = "Export Mesh", icon = "EXPORT")
-		layout.operator("re_mdf.create_mdf_collection",icon = "COLLECTION_NEW")
-		layout.label(text = "Active MDF Material Collection")
-		layout.prop_search(re_mdf_toolpanel, "mdfCollection",bpy.data,"collections",icon = "COLLECTION_COLOR_05")
-		layout.label(text = "Active Game")
-		layout.prop(re_mdf_toolpanel, "activeGame")
-		layout.operator("re_mdf.reindex_materials")
-		layout.operator("re_mdf.nullify_texture_bindings")
+		op(row, "re_mesh.importfile", text = "Import Mesh", icon = "IMPORT")
+		op(row, "re_mesh.exportfile", text = "Export Mesh", icon = "EXPORT")
+		op(layout, "re_mdf.create_mdf_collection",icon = "COLLECTION_NEW")
+		layout.label(text = T("Active MDF Material Collection"))
+		prop_search(layout, re_mdf_toolpanel, "mdfCollection",bpy.data,"collections",icon = "COLLECTION_COLOR_05")
+		layout.label(text = T("Active Game"))
+		prop(layout, re_mdf_toolpanel, "activeGame")
+		op(layout, "re_mdf.reindex_materials")
+		op(layout, "re_mdf.nullify_texture_bindings")
 		
 		
 		
@@ -64,15 +65,15 @@ class OBJECT_PT_MDFMaterialPresetPanel(Panel):
 		re_mdf_toolpanel = context.scene.re_mdf_toolpanel
 		row = layout.row()
 		row.emboss = "PULLDOWN_MENU"
-		row.label(text="Premade MDF materials.")
+		row.label(text = T("Premade MDF materials."))
 		split = layout.split(factor=0.025)#Indent list slightly to make it more clear it's a part of a sub panel
 		col1 = split.column()
 		col2 = split.column()
-		col2.prop(re_mdf_toolpanel, "materialPresets")
-		col2.operator("re_mdf.add_preset_material")
+		prop(col2, re_mdf_toolpanel, "materialPresets")
+		op(col2, "re_mdf.add_preset_material")
 		
-		col2.operator("re_mdf.save_selected_as_preset")
-		col2.operator("re_mdf.open_preset_folder")
+		op(col2, "re_mdf.save_selected_as_preset")
+		op(col2, "re_mdf.open_preset_folder")
 
 class OBJECT_PT_MDFMaterialPreviewPanel(Panel):
 	bl_label = "MDF Preview"
@@ -89,17 +90,17 @@ class OBJECT_PT_MDFMaterialPreviewPanel(Panel):
 		re_mdf_toolpanel = context.scene.re_mdf_toolpanel
 		row = layout.row()
 		row.emboss = "PULLDOWN_MENU"
-		row.label(text="View MDF materials in Blender.")
+		row.label(text = T("View MDF materials in Blender."))
 		split = layout.split(factor=0.025)#Indent list slightly to make it more clear it's a part of a sub panel
 		col1 = split.column()
 		col2 = split.column()
 		
 		
-		col2.label(text = "Mesh Collection")
-		col2.prop_search(re_mdf_toolpanel, "meshCollection",bpy.data,"collections",icon = "COLLECTION_COLOR_01")
-		col2.label(text = "Mod Directory")
-		col2.prop(re_mdf_toolpanel, "modDirectory")
-		col2.operator("re_mdf.apply_mdf")
+		col2.label(text = T("Mesh Collection"))
+		prop_search(col2, re_mdf_toolpanel, "meshCollection",bpy.data,"collections",icon = "COLLECTION_COLOR_01")
+		col2.label(text = T("Mod Directory"))
+		prop(col2, re_mdf_toolpanel, "modDirectory")
+		op(col2, "re_mdf.apply_mdf")
 		from ..sfur.blender_sfur_preview import draw_controls
 		draw_controls(col2,context,choose_collection=True)
 		clock = bpy.data.node_groups.get("MHWildsTime")
@@ -107,11 +108,11 @@ class OBJECT_PT_MDFMaterialPreviewPanel(Panel):
 		playing = ready and clock.nodes["Animate"].outputs[0].default_value > 0.0 and context.screen is not None and context.screen.is_animation_playing
 		row = col2.row(align = True)
 		row.enabled = ready
-		row.operator("re_mdf.toggle_material_animation",text = "Pause Material Effects" if playing else "Play Material Effects",icon = "PAUSE" if playing else "PLAY",depress = playing)
-		row.operator("re_mdf.toggle_material_animation",text = "Reset",icon = "REW").action = "RESET"
+		op(row, "re_mdf.toggle_material_animation",text = "Pause Material Effects" if playing else "Play Material Effects",icon = "PAUSE" if playing else "PLAY",depress = playing)
+		op(row, "re_mdf.toggle_material_animation",text = "Reset",icon = "REW").action = "RESET"
 		if not ready:
-			col2.label(text = "No timed material effects loaded.",icon = "INFO")
-			col2.label(text = "Enable AnimEmit/SecEmit, then apply MDF.")
+			col2.label(text = T("No timed material effects loaded."),icon = "INFO")
+			col2.label(text = T("Enable AnimEmit/SecEmit, then apply MDF."))
 
 class OBJECT_PT_MDFMaterialLoadSettingsPanel(Panel):
 	bl_label = "MDF Load Settings"
@@ -130,10 +131,10 @@ class OBJECT_PT_MDFMaterialLoadSettingsPanel(Panel):
 		col1 = split.column()
 		col2 = split.column()
 		col2.alignment='RIGHT'
-		col2.prop(re_mdf_toolpanel,"reloadCachedTextures")
-		col2.prop(re_mdf_toolpanel, "loadUnusedTextures")
-		col2.prop(re_mdf_toolpanel, "loadUnusedProps")
-		col2.prop(re_mdf_toolpanel, "useBackfaceCulling")
+		prop(col2, re_mdf_toolpanel,"reloadCachedTextures")
+		prop(col2, re_mdf_toolpanel, "loadUnusedTextures")
+		prop(col2, re_mdf_toolpanel, "loadUnusedProps")
+		prop(col2, re_mdf_toolpanel, "useBackfaceCulling")
 		
 		
 class OBJECT_PT_MDFMaterialPanel(Panel):
@@ -159,17 +160,17 @@ class OBJECT_PT_MDFMaterialPanel(Panel):
 		split = layout.split(factor=0.025)
 		col1 = split.column()
 		col2 = split.column()
-		col2.label(text = f"{re_mdf_material.gameName} Material")
+		col2.label(text = f"{re_mdf_material.gameName} {T('Material')}")
 		split = layout.split(factor=0.01)
 		col3 = split.column()
 		col4 = split.column()
 		col4.alignment='RIGHT'
 		col4.use_property_split = True
 		
-		col4.prop(re_mdf_material, "materialName")
-		col4.prop(re_mdf_material, "mmtrPath") 
-		col4.prop(re_mdf_material, "shaderType")
-		col4.prop(re_mdf_material, "linkedMaterial")
+		prop(col4, re_mdf_material, "materialName")
+		prop(col4, re_mdf_material, "mmtrPath") 
+		prop(col4, re_mdf_material, "shaderType")
+		prop(col4, re_mdf_material, "linkedMaterial")
 
 class OBJECT_PT_MDFFlagsPanel(Panel):
 	bl_label = "Flags"
@@ -187,51 +188,51 @@ class OBJECT_PT_MDFFlagsPanel(Panel):
 		col1 = split.column()
 		col2 = split.column()
 		col2.alignment='RIGHT'
-		col2.prop(flags, "hideMaterialInGame")
-		col2.prop(flags, "shaderLODNum")
-		col2.prop(flags, "bakeTextureArraySize")
+		prop(col2, flags, "hideMaterialInGame")
+		prop(col2, flags, "shaderLODNum")
+		prop(col2, flags, "bakeTextureArraySize")
 		col2.separator()
 		
-		col2.prop(flags,"flagIntValue")
-		col2.prop(flags, "flagIntValueB")
-		col2.separator()
-		col2.separator(type = "LINE")
-		
-		col2.prop(flags,"BaseTwoSideEnable")
-		col2.prop(flags,"BaseAlphaTestEnable")
-		col2.prop(flags,"ShadowCastDisable")
-		col2.prop(flags,"VertexShaderUsed")
-		col2.prop(flags,"EmissiveUsed")
-		col2.prop(flags,"TessellationEnable")
-		col2.prop(flags,"EnableIgnoreDepth")
-		col2.prop(flags,"AlphaMaskUsed")
-		col2.prop(flags,"ForcedTwoSideEnable")
-		col2.prop(flags,"TwoSideEnable")
-		col2.prop(flags,"TransparentZPostPassEnable")
-		col2.prop(flags,"TessFactor")
-		col2.prop(flags,"PhongFactor")
-		col2.prop(flags,"RoughTransparentEnable")
-		col2.prop(flags,"ForcedAlphaTestEnable")
-		col2.prop(flags,"AlphaTestEnable")
-		col2.prop(flags,"SSSProfileUsed")
-		col2.prop(flags,"EnableStencilPriority")
-		col2.prop(flags,"RequireDualQuaternion")
-		col2.prop(flags,"PixelDepthOffsetUsed")
-		col2.prop(flags,"NoRayTracing")
-		
+		prop(col2, flags,"flagIntValue")
+		prop(col2, flags, "flagIntValueB")
 		col2.separator()
 		col2.separator(type = "LINE")
-		col2.prop(flags,"TransparentDistortionEnable")
-		col2.prop(flags,"AlphaUsed")
-		col2.prop(flags,"BakeTextureUseSecondaryUV")
-		col2.prop(flags,"ForwardPrepassEnabled")
-		col2.prop(flags,"ForcedAlphaTestEnableShadow")
-		col2.prop(flags,"TessellationZPrepassDisable")
-		col2.prop(flags,"DitheredLodTransitionEnable")
-		col2.prop(flags,"reserved0")
-		col2.prop(flags,"TransparentPriorityBias")
-		col2.prop(flags,"reserved1")
-		col2.prop(flags,"reserved2")
+		
+		prop(col2, flags,"BaseTwoSideEnable")
+		prop(col2, flags,"BaseAlphaTestEnable")
+		prop(col2, flags,"ShadowCastDisable")
+		prop(col2, flags,"VertexShaderUsed")
+		prop(col2, flags,"EmissiveUsed")
+		prop(col2, flags,"TessellationEnable")
+		prop(col2, flags,"EnableIgnoreDepth")
+		prop(col2, flags,"AlphaMaskUsed")
+		prop(col2, flags,"ForcedTwoSideEnable")
+		prop(col2, flags,"TwoSideEnable")
+		prop(col2, flags,"TransparentZPostPassEnable")
+		prop(col2, flags,"TessFactor")
+		prop(col2, flags,"PhongFactor")
+		prop(col2, flags,"RoughTransparentEnable")
+		prop(col2, flags,"ForcedAlphaTestEnable")
+		prop(col2, flags,"AlphaTestEnable")
+		prop(col2, flags,"SSSProfileUsed")
+		prop(col2, flags,"EnableStencilPriority")
+		prop(col2, flags,"RequireDualQuaternion")
+		prop(col2, flags,"PixelDepthOffsetUsed")
+		prop(col2, flags,"NoRayTracing")
+		
+		col2.separator()
+		col2.separator(type = "LINE")
+		prop(col2, flags,"TransparentDistortionEnable")
+		prop(col2, flags,"AlphaUsed")
+		prop(col2, flags,"BakeTextureUseSecondaryUV")
+		prop(col2, flags,"ForwardPrepassEnabled")
+		prop(col2, flags,"ForcedAlphaTestEnableShadow")
+		prop(col2, flags,"TessellationZPrepassDisable")
+		prop(col2, flags,"DitheredLodTransitionEnable")
+		prop(col2, flags,"reserved0")
+		prop(col2, flags,"TransparentPriorityBias")
+		prop(col2, flags,"reserved1")
+		prop(col2, flags,"reserved2")
 		
 
 class OBJECT_PT_MDFMaterialPropertyListPanel(Panel):
@@ -249,12 +250,10 @@ class OBJECT_PT_MDFMaterialPropertyListPanel(Panel):
 		split = layout.split(factor=0.025)#Indent list slightly to make it more clear it's a part of a sub panel
 		col1 = split.column()
 		col2 = split.column()
-		col2.label(text = f"Property Count: {str(len(obj.re_mdf_material.propertyList_items))}")
+		col2.label(text = f"{T('Property Count')}: {str(len(obj.re_mdf_material.propertyList_items))}")
 		matched = profileForMaterial(re_mdf_material,context)
 		if matched:
-			profileRow = col2.row()
-			profileRow.label(text = f"{profileText('profile')}: {matched.title()}",icon = "INFO")
-			profileRow.prop(context.scene.re_mdf_toolpanel,"paramMeaningLanguage")
+			col2.label(text = f"{profileText('profile')}: {matched.title()}",icon = "INFO")
 		col2.template_list(
 			listtype_name = "MESH_UL_MDFPropertyList", 
 			list_id = "",
@@ -283,8 +282,8 @@ class OBJECT_PT_MDFMaterialTextureBindingListPanel(Panel):
 		split = layout.split(factor=0.025)#Indent list slightly to make it more clear it's a part of a sub panel
 		col1 = split.column()
 		col2 = split.column()
-		col2.label(text = f"Texture Binding Count: {str(len(obj.re_mdf_material.textureBindingList_items))}")
-		col2.operator("re_mdf.replace_texture_bindings")
+		col2.label(text = f"{T('Texture Binding Count')}: {str(len(obj.re_mdf_material.textureBindingList_items))}")
+		op(col2, "re_mdf.replace_texture_bindings")
 		col2.template_list(
 			listtype_name = "MESH_UL_MDFTextureBindingList", 
 			list_id = "",
@@ -313,8 +312,8 @@ class OBJECT_PT_MDFMaterialMMTRSIndexListPanel(Panel):
 		split = layout.split(factor=0.025)#Indent list slightly to make it more clear it's a part of a sub panel
 		col1 = split.column()
 		col2 = split.column()
-		col2.label(text = f"Do not change these unless you know what you're doing.")
-		col2.label(text = f"Index Count: {str(len(obj.re_mdf_material.mmtrsData_items))}")
+		col2.label(text = T("Do not change these unless you know what you're doing."))
+		col2.label(text = f"{T('Index Count')}: {str(len(obj.re_mdf_material.mmtrsData_items))}")
 		col2.template_list(
 			listtype_name = "MESH_UL_MDFMMTRSDataList", 
 			list_id = "",
@@ -344,8 +343,8 @@ class OBJECT_PT_MDFMaterialGPBFDataListPanel(Panel):
 		split = layout.split(factor=0.025)#Indent list slightly to make it more clear it's a part of a sub panel
 		col1 = split.column()
 		col2 = split.column()
-		col2.label(text = f"Do not change these unless you know what you're doing.")
-		col2.label(text = f"Index Count: {str(len(obj.re_mdf_material.gpbfData_items))}")
+		col2.label(text = T("Do not change these unless you know what you're doing."))
+		col2.label(text = f"{T('Index Count')}: {str(len(obj.re_mdf_material.gpbfData_items))}")
 		col2.template_list(
 			listtype_name = "MESH_UL_MDFGPBFDataList", 
 			list_id = "",

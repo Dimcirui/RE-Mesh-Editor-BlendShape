@@ -1,4 +1,5 @@
 import bpy
+from ..i18n import T, op, prop, prop_search
 
 from bpy.types import (Panel,
 					   Menu,
@@ -25,14 +26,14 @@ class OBJECT_PT_TexConversionPanel(Panel):
 		re_mdf_toolpanel = scene.re_mdf_toolpanel
 		row = layout.row()
 		row.emboss = "PULLDOWN_MENU"
-		row.label(text="Drag files onto the 3D view to convert.")
-		layout.operator("re_tex.convert_tex_dds_files")
+		row.label(text = T("Drag files onto the 3D view to convert."))
+		op(layout, "re_tex.convert_tex_dds_files")
 		
-		layout.label(text = "Convert Image Directory")
-		layout.prop(re_mdf_toolpanel, "textureDirectory")
-		layout.operator("re_tex.convert_tex_directory")
-		#layout.prop(re_mdf_toolpanel, "createStreamingTextures")
-		layout.prop(re_mdf_toolpanel, "openConvertedFolder")
-		layout.operator("re_tex.copy_converted_tex")
+		layout.label(text = T("Convert Image Directory"))
+		prop(layout, re_mdf_toolpanel, "textureDirectory")
+		op(layout, "re_tex.convert_tex_directory")
+		#prop(layout, re_mdf_toolpanel, "createStreamingTextures")
+		prop(layout, re_mdf_toolpanel, "openConvertedFolder")
+		op(layout, "re_tex.copy_converted_tex")
 		
 		
