@@ -58,8 +58,14 @@ _UI_TEXT = {
 
 
 def language():
-	"""Chinese when Blender's interface is translated to Chinese, else English."""
+	"""The language chosen in the MDF tool panel; Auto follows Blender's interface language."""
 	try:
+		toolPanel = getattr(bpy.context.scene, "re_mdf_toolpanel", None)
+		choice = getattr(toolPanel, "paramMeaningLanguage", "AUTO") if toolPanel else "AUTO"
+		if choice == "ZH":
+			return "zh"
+		if choice == "EN":
+			return "en"
 		view = bpy.context.preferences.view
 		if not getattr(view, "use_translate_interface", True):
 			return "en"

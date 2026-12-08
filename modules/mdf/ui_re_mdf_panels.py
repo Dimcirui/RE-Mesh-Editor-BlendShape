@@ -252,7 +252,9 @@ class OBJECT_PT_MDFMaterialPropertyListPanel(Panel):
 		col2.label(text = f"Property Count: {str(len(obj.re_mdf_material.propertyList_items))}")
 		matched = profileForMaterial(re_mdf_material,context)
 		if matched:
-			col2.label(text = f"{profileText('profile')}: {matched.title()}",icon = "INFO")
+			profileRow = col2.row()
+			profileRow.label(text = f"{profileText('profile')}: {matched.title()}",icon = "INFO")
+			profileRow.prop(context.scene.re_mdf_toolpanel,"paramMeaningLanguage")
 		col2.template_list(
 			listtype_name = "MESH_UL_MDFPropertyList", 
 			list_id = "",
