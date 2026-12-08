@@ -295,6 +295,7 @@ def findMDFPathFromMeshPath(meshPath,gameName = None):
 		".230110883":".31",#SF6
 		".231011879":".40",#DD2
 		".240423143":".40",#DD2NEW
+		".260421070":".51",#DD2 after title update 3.2 (2026)
 		".240424828":".40",#DR
 		".240820143":".45",#MHWILDS
 		".241111606":".45",#MHWILDS
@@ -410,12 +411,13 @@ texVersionDict = {
   }
 gameTexVersionDict = {#Games that share an mdf version with another game but use a different tex version
 	"ONIWOTS":".251111100",
+	("DD2",51):".251211553",#DD2 after title update 3.2; older DD2 mdf2.40 keeps the version-less search
   }	
 def getTexPath(baseTexturePath,chunkPathList,mdfVersion,gameName = None):
 	
 	
 	inputPath = None
-	texVersion = gameTexVersionDict.get(gameName,texVersionDict.get(mdfVersion,""))
+	texVersion = gameTexVersionDict.get((gameName,mdfVersion),gameTexVersionDict.get(gameName,texVersionDict.get(mdfVersion,"")))
 	for chunkPath in chunkPathList:
 		inputPath = wildCardFileSearch(glob.escape(os.path.join(chunkPath,"streaming",baseTexturePath+f".tex{texVersion}"))+"*")#Searches for texture even if the version is known because capcom can add platform or lang extensions
 		

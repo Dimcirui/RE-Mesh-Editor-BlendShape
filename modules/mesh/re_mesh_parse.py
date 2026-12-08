@@ -136,6 +136,7 @@ typeStrideDict = {
 	"NorTan":8,
 	"UV":4,
 	"UV2":4,
+	"UV3":4,
 	"Weight":16,
 	"Color":4,
 	"ExtraWeight":16,
@@ -286,6 +287,7 @@ BufferReadDict = {
 	"NorTan":ReadNorTanBuffer,
 	"UV":ReadUVBuffer,
 	"UV2":ReadUVBuffer,
+	"UV3":ReadUVBuffer,
 	"Weight":ReadWeightBuffer,
 	"Color":ReadColorBuffer,
 	"SF6UnknownVertexDataType":ReadColorBuffer,#Read as color data for now until what it is can be determined
@@ -354,6 +356,7 @@ def ReadVertexElementBuffers(vertexElementList,vertexBuffer,tagSet):
 		"NorTan":None,
 		"UV":None,
 		"UV2":None,
+		"UV3":None,
 		"Weight":None,
 		"Color":None,
 		"SF6UnknownVertexDataType":None,
@@ -369,6 +372,8 @@ def ReadVertexElementBuffers(vertexElementList,vertexBuffer,tagSet):
 		else:
 			bufferEnd = vertexElementList[index+1].posStartOffset
 		elementName = typeNameMapping[vertexElement.typing]
+		if vertexElement.typing == 6 and "RE9" in tagSet and vertexElement.stride == 4:
+			elementName = "UV3"#RE9: third UV map, after the color element
 		#print(f"{elementName} start {str(vertexElement.posStartOffset)} end {str(bufferEnd)} size {str(bufferEnd-vertexElement.posStartOffset)}")
 		#print(elementName)
 
@@ -428,6 +433,7 @@ class SubMesh:
 		self.normalPivot255List = []
 		self.uvList = []
 		self.uv2List = []
+		self.uv3List = []
 		self.faceList = []
 		self.weightList = []
 		self.weightIndicesList = []
@@ -541,6 +547,8 @@ def _parseLODStructureWithoutBlendShapes(
 					submesh.uvList = vertexDict["UV"][start:bufferEnd]
 				if vertexDict["UV2"] is not None:
 					submesh.uv2List = vertexDict["UV2"][start:bufferEnd]
+				if vertexDict["UV3"] is not None:
+					submesh.uv3List = vertexDict["UV3"][start:bufferEnd]
 				if vertexDict["Weight"] is not None:
 					submesh.weightIndicesList = vertexDict["Weight"][0][start:bufferEnd]
 					submesh.weightList = vertexDict["Weight"][1][start:bufferEnd]
@@ -965,6 +973,7 @@ def _parseLODStructureWithBlendShapes(
 				for field, destination in (
 					("UV", "uvList"),
 					("UV2", "uv2List"),
+					("UV3", "uv3List"),
 					("Color", "colorList"),
 				):
 					if vertexDict[field] is not None:
@@ -1214,6 +1223,7 @@ class ParsedREMesh:
 		self.bufferHasNorTan = False
 		self.bufferHasUV = False
 		self.bufferHasUV2 = False
+		self.bufferHasUV3 = False#RE9 third UV map
 		self.bufferHasWeight = False
 		self.bufferHasColor = False
 		self.bufferHasIntFaces = False
@@ -1304,6 +1314,8 @@ class ParsedREMesh:
 				tags.add("EightFourExtendedWeight")
 			if reMesh.meshVersion in BLEND_SHAPE_MESH_VERSIONS:
 				tags.add("MHWILDS")
+			if reMesh.meshVersion == VERSION_RE9:
+				tags.add("RE9")
 			#if duplicate in vertexelementlist, add shadowLOD tag
 			
 			

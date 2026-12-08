@@ -1368,6 +1368,7 @@ def importLODGroup(parsedMesh,meshType,meshCollection,materialDict,armatureObj,h
 						vertexColor0List=subMesh.colorList,
 						UV0List=subMesh.uvList,
 						UV1List=subMesh.uv2List,
+						UV2List=getattr(subMesh, "uv3List", []),
 						boneNameList=boneNameList,
 						vertexGroupWeightList=subMesh.weightList,
 						vertexGroupBoneIndicesList=subMesh.weightIndicesList,
@@ -1964,8 +1965,8 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 	
 	# Validated up front so a missing/invalid table fails before any work is done
 	originalMaterialTable = decode_table(targetCollection.get(MATERIAL_TABLE_KEY)) if options.get("preserveMaterialTable", False) else None
-	# Number of UV maps written to the mesh (UV0/UV1). Further maps are reference-only.
-	uvLimit = 2
+	# Number of UV maps written to the mesh (UV0/UV1, and UV2 for RE9). Further maps are reference-only.
+	uvLimit = 3 if gameName == "RE9" else 2
 	meshLODCollectionList = []
 	addedMaterialsSet = set()
 	dg = bpy.context.evaluated_depsgraph_get()
@@ -2505,7 +2506,14 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 						evaluatedSubMeshData.calc_tangents()
 				except:
 					pass
-				vertexGroupIndexToRemapDict = {vgroup.index: remapDict[vgroup.name.removeprefix("SHAPEKEY_")] for vgroup in rawsubmesh.vertex_groups}
+				#The bone table comes from the first LOD; groups that only lower LODs use have no bone index and are skipped
+				vertexGroupIndexToRemapDict = {vgroup.index: remapDict[vgroup.name.removeprefix("SHAPEKEY_")] for vgroup in rawsubmesh.vertex_groups if vgroup.name.removeprefix("SHAPEKEY_") in remapDict}
+				if len(vertexGroupIndexToRemapDict) != len(rawsubmesh.vertex_groups):
+					weightedGroupIndices = {g.group for vertex in evaluatedSubMeshData.vertices for g in vertex.groups if g.weight > 0}
+					droppedGroups = [vgroup.name for vgroup in rawsubmesh.vertex_groups if vgroup.index not in vertexGroupIndexToRemapDict and vgroup.index in weightedGroupIndices]
+					if droppedGroups:
+						raiseWarning(f"{rawsubmesh.name}: weights on {', '.join(droppedGroups)} are not exported. The first LOD has no weights on these bones, and the bone list comes from it.")
+						showWarningMessage = True
 				
 				#DD2 shape key vertex group indices
 				shapeKeyGroupIndices = set([vgroup.index for vgroup in rawsubmesh.vertex_groups if vgroup.name.startswith("SHAPEKEY_")])
@@ -2526,6 +2534,9 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 				meshHasUV2 = len(evaluatedSubMeshData.uv_layers) > 1
 				if meshHasUV2:
 					parsedMesh.bufferHasUV2 = True
+				meshHasUV3 = uvLimit > 2 and len(evaluatedSubMeshData.uv_layers) > 2
+				if meshHasUV3:
+					parsedMesh.bufferHasUV3 = True
 
 				if len(evaluatedSubMeshData.uv_layers) > uvLimit:
 					raiseWarning(f"{rawsubmesh.name}: exporting the first {uvLimit} UV maps. {len(evaluatedSubMeshData.uv_layers) - uvLimit} additional reference UV map(s) remain in Blender and are not written to the mesh.")
@@ -2546,6 +2557,7 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 				# legacy wrapper again (~0.7 ms per corner, most of the export time).
 				uv0Data = evaluatedSubMeshData.uv_layers[0].data if meshHasUV else None
 				uv1Data = evaluatedSubMeshData.uv_layers[1].data if meshHasUV2 else None
+				uv2Data = evaluatedSubMeshData.uv_layers[2].data if meshHasUV3 else None
 				cornerColors = None
 				if meshHasColor:
 					cornerColors = np.empty(len(evaluatedSubMeshData.loops) * 4, dtype=np.float32)
@@ -2665,12 +2677,24 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 
 				if splitLoopVertices:
 					exportVertexMap = {}
+					#Corners split on the UV bits WriteToUVBuffer writes (float16 of u and 1 - v):
+					#corners that write the same UV share a vertex, corners that write different UVs never merge
+					def _written_uv_keys(uvData):
+						if uvData is None:
+							return None
+						values = np.empty(len(uvData) * 2, dtype=np.float64)
+						uvData.foreach_get("uv", values)
+						values = values.reshape((-1, 2))
+						values[:, 1] = 1.0 - values[:, 1]
+						return values.astype("<e").view("<u4").reshape(-1).tolist()
+					uvKeys = [_written_uv_keys(uvData) for uvData in (uv0Data, uv1Data, uv2Data)]
 
 					outPositions = []
 					outNormals = []
 					outTangents = []
 					outUV0 = []
 					outUV1 = []
+					outUV2 = []
 					outColors = []
 
 					outWeights = []
@@ -2706,10 +2730,11 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 
 							uv0 = uv0Data[loopIndex].uv.copy() if meshHasUV else None
 							uv1 = uv1Data[loopIndex].uv.copy() if meshHasUV2 else None
+							uv2 = uv2Data[loopIndex].uv.copy() if meshHasUV3 else None
 							color = tuple(cornerColors[loopIndex].tolist()) if meshHasColor else None
 
 							# Splitting if the loop normal, UV, tangent, or color attrib. is different.
-							exportKey = (srcVertIndex,	_round_tuple(normal), tangentPacked, _round_tuple(uv0) if uv0 is not None else None, _round_tuple(uv1) if uv1 is not None else None, _round_tuple(color) if color is not None else None,)
+							exportKey = (srcVertIndex,	_round_tuple(normal), tangentPacked, uvKeys[0][loopIndex] if meshHasUV else None, uvKeys[1][loopIndex] if meshHasUV2 else None, uvKeys[2][loopIndex] if meshHasUV3 else None, _round_tuple(color) if color is not None else None,)
 
 							if exportKey not in exportVertexMap:
 								newExportIndex = len(outPositions)
@@ -2725,6 +2750,9 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 
 								if meshHasUV2:
 									outUV1.append(tuple(uv1))
+
+								if meshHasUV3:
+									outUV2.append(tuple(uv2))
 
 								if meshHasColor:
 									outColors.append(tuple(color))
@@ -2766,6 +2794,7 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 						parsedSubMesh.uv2List = np.asarray(outUV1, dtype=np.float32)
 					else:
 						parsedSubMesh.uv2List = None
+					parsedSubMesh.uv3List = np.asarray(outUV2, dtype=np.float32) if meshHasUV3 else None
 
 					if meshHasColor:
 						parsedSubMesh.colorList = np.asarray(outColors, dtype=np.float32)
@@ -2846,6 +2875,7 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 						parsedSubMesh.uv2List = np.zeros((legacyVertexCount, 2), dtype=np.float32)
 					else:
 						parsedSubMesh.uv2List = None
+					parsedSubMesh.uv3List = np.zeros((legacyVertexCount, 2), dtype=np.float32) if meshHasUV3 else None
 
 					if meshHasColor:
 						parsedSubMesh.colorList = np.zeros((legacyVertexCount, 4), dtype=np.float32)
@@ -2856,6 +2886,7 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 					previousIndex = -1
 					UVPoints = dict()
 					UV2Points = dict()
+					UV3Points = dict()
 					usedOriginalVertexIndices = set()
 
 					for loop in sortedLoops:
@@ -2879,6 +2910,15 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 								addErrorToDict(errorDict, "MultipleUVsAssignedToVertex", rawsubmesh.name)
 							else:
 								UV2Points[currentVertIndex] = uv2
+
+						if meshHasUV3:
+							uv3 = uv2Data[loop.index].uv
+							parsedSubMesh.uv3List[currentVertIndex] = uv3
+
+							if currentVertIndex in UV3Points and UV3Points[currentVertIndex] != uv3:
+								addErrorToDict(errorDict, "MultipleUVsAssignedToVertex", rawsubmesh.name)
+							else:
+								UV3Points[currentVertIndex] = uv3
 
 						if currentVertIndex == previousIndex:
 							continue
@@ -3165,6 +3205,8 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 		
 	if parsedMesh.bufferHasUV2:
 		vertexBufferString += "[UV2] "
+	if getattr(parsedMesh, "bufferHasUV3", False):
+		vertexBufferString += "[UV3] "
 		
 	if parsedMesh.bufferHasWeight:
 		vertexBufferString += "[Weight] "

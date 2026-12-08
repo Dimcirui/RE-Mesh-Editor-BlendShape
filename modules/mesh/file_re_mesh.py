@@ -2193,6 +2193,8 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True):
 	norTanBuffer = BytesIO()
 	UVBuffer = BytesIO()
 	UV2Buffer = BytesIO()
+	UV3Buffer = BytesIO()#RE9 third UV map, element typing 6 after color
+	exportUV3 = version == VERSION_RE9 and getattr(parsedMesh, "bufferHasUV3", False)
 	weightBuffer = BytesIO()
 	colorBuffer = BytesIO()
 	faceBuffer = BytesIO()
@@ -2234,7 +2236,9 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True):
 			reMesh.lodHeader.skinWeightCount = 27#
 		elif version == VERSION_RE9:
 			reMesh.lodHeader.skinWeightCount = 18#
-		if parsedMesh.bufferHasUV2:#This is wrong, uv count is determined by something else. However uv count is unused by the game so it doesn't really matter
+		if exportUV3:
+			reMesh.lodHeader.uvCount = 3
+		elif parsedMesh.bufferHasUV2:#This is wrong, uv count is determined by something else. However uv count is unused by the game so it doesn't really matter
 			reMesh.lodHeader.uvCount = 2
 		else:
 			reMesh.lodHeader.uvCount = 1
@@ -2299,6 +2303,13 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True):
 						WriteToUVBuffer(UVBuffer,parsedSubMesh.uvList)
 						if parsedSubMesh.uv2List is not None:
 							WriteToUVBuffer(UV2Buffer,parsedSubMesh.uv2List)
+						if exportUV3:
+							uv3List = getattr(parsedSubMesh, "uv3List", None)
+							if uv3List is None or len(uv3List) == 0:
+								#Submesh without a third UV map: zeros, as for the other missing rows
+								UV3Buffer.write(b"\x00" * (len(parsedSubMesh.vertexPosList) * 4))
+							else:
+								WriteToUVBuffer(UV3Buffer,uv3List)
 						
 						if len(parsedSubMesh.weightIndicesList) != 0 and len(parsedSubMesh.weightIndicesList) == len(parsedSubMesh.weightList):
 							if parsedMesh.bufferHasExtraWeight and len(parsedSubMesh.extraWeightIndicesList) != 0 and len(parsedSubMesh.extraWeightIndicesList) == len(parsedSubMesh.extraWeightList):
@@ -2344,7 +2355,9 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True):
 		reMesh.shadowHeader.materialCount = reMesh.lodHeader.materialCount
 		reMesh.shadowHeader.totalMeshCount = reMesh.lodHeader.totalMeshCount
 		
-		if parsedMesh.bufferHasUV2:
+		if exportUV3:
+			reMesh.shadowHeader.uvCount = 3
+		elif parsedMesh.bufferHasUV2:
 			reMesh.shadowHeader.uvCount = 2
 		else:
 			reMesh.shadowHeader.uvCount = 1
@@ -2412,6 +2425,12 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True):
 						WriteToUVBuffer(UVBuffer,parsedSubMesh.uvList)
 						if parsedSubMesh.uv2List != []:
 							WriteToUVBuffer(UV2Buffer,parsedSubMesh.uv2List)
+						if exportUV3:
+							uv3List = getattr(parsedSubMesh, "uv3List", None)
+							if uv3List is None or len(uv3List) == 0:
+								UV3Buffer.write(b"\x00" * (vertCount * 4))
+							else:
+								WriteToUVBuffer(UV3Buffer,uv3List)
 						if parsedSubMesh.weightIndicesList != [] and parsedSubMesh.weightList != []:
 							WriteToWeightBuffer(weightBuffer,parsedSubMesh.weightList,parsedSubMesh.weightIndicesList,False,normalizeWeights)
 						if parsedSubMesh.colorList != []:
@@ -2631,6 +2650,15 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True):
 		reMesh.meshBufferHeader.vertexElementList.append(vertexElement)
 		reMesh.meshBufferHeader.vertexBuffer.extend(colorBuffer.getvalue())
 
+	if UV3Buffer.tell() != 0:
+		vertexElement = VertexElementStruct()
+		vertexElement.posStartOffset = currentBufferOffset
+		vertexElement.typing = 6
+		vertexElement.stride = 4
+		currentBufferOffset+=UV3Buffer.tell()
+		reMesh.meshBufferHeader.vertexElementList.append(vertexElement)
+		reMesh.meshBufferHeader.vertexBuffer.extend(UV3Buffer.getvalue())
+
 	if extraWeightBuffer.tell() != 0:
 		vertexElement = VertexElementStruct()
 		vertexElement.posStartOffset = currentBufferOffset
@@ -2716,6 +2744,7 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True):
 	norTanBuffer.close()
 	UVBuffer.close()
 	UV2Buffer.close()
+	UV3Buffer.close()
 	weightBuffer.close()
 	colorBuffer.close()
 	extraWeightBuffer.close()

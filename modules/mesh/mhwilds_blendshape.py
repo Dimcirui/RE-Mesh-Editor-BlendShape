@@ -2,6 +2,7 @@
 
 import bisect
 import copy
+import heapq
 import math
 import os
 import struct
@@ -1133,6 +1134,95 @@ def _face_intervals(lod_range):
 	return intervals
 
 
+# The canonical face table gives each index a 10-bit lane inside its 1536-index
+# window (512 triangles from the submesh's first index), so a window may hold at
+# most 1024 distinct canonical vertices. Loose triangles or a scattered triangle
+# order can exceed that; the lanes then wrap and the recalculated normals break.
+CANONICAL_WINDOW_INDICES = 1536
+CANONICAL_WINDOW_LANES = 1024
+
+
+def _reorder_overflowing_canonical_faces(face_buffer, intervals, canonical, index_stride):
+	"""Reorder the triangles of each submesh whose windows exceed 1024 lanes.
+
+	face_buffer is written in place. Triangles are regrown window by window,
+	preferring the triangles that share the most vertices with the window.
+	Returns the number of submeshes that still overflow; those keep their order."""
+	index_format = "<3I" if index_stride == 4 else "<3H"
+	window_triangles = CANONICAL_WINDOW_INDICES // 3
+	still_overflowing = 0
+	for start, end, vertex_start in intervals:
+		count = end - start
+		if count < 3 or count % 3:
+			continue
+		triangles = []
+		canonical_triangles = []
+		for coordinate in range(start, end, 3):
+			triangle = struct.unpack_from(index_format, face_buffer, coordinate * index_stride)
+			triangles.append(triangle)
+			canonical_triangles.append(tuple(
+				canonical[vertex_start + index]
+				if 0 <= vertex_start + index < len(canonical)
+				else vertex_start + index
+				for index in triangle
+			))
+
+		def overflows(order):
+			return any(
+				len({
+					vertex
+					for triangle_index in order[window:window + window_triangles]
+					for vertex in canonical_triangles[triangle_index]
+				}) > CANONICAL_WINDOW_LANES
+				for window in range(0, len(order), window_triangles)
+			)
+
+		if not overflows(range(len(triangles))):
+			continue
+
+		triangles_by_vertex = {}
+		for triangle_index, vertices in enumerate(canonical_triangles):
+			for vertex in set(vertices):
+				triangles_by_vertex.setdefault(vertex, []).append(triangle_index)
+		remaining = bytearray(b"\x01") * len(triangles)
+		order = []
+		first_remaining = 0
+		while len(order) < len(triangles):
+			window_vertices = set()
+			scores = {}
+			candidates = []
+			for _ in range(min(window_triangles, len(triangles) - len(order))):
+				chosen = None
+				while candidates:
+					negative_score, triangle_index = heapq.heappop(candidates)
+					if remaining[triangle_index] and -negative_score == scores.get(triangle_index, 0):
+						chosen = triangle_index
+						break
+				if chosen is None:
+					while not remaining[first_remaining]:
+						first_remaining += 1
+					chosen = first_remaining
+				remaining[chosen] = 0
+				order.append(chosen)
+				for vertex in set(canonical_triangles[chosen]) - window_vertices:
+					window_vertices.add(vertex)
+					for neighbor in triangles_by_vertex[vertex]:
+						if remaining[neighbor]:
+							score = scores.get(neighbor, 0) + 1
+							scores[neighbor] = score
+							heapq.heappush(candidates, (-score, neighbor))
+		if overflows(order):
+			still_overflowing += 1
+			continue
+		for triangle_index, source_index in enumerate(order):
+			struct.pack_into(
+				index_format, face_buffer,
+				(start + 3 * triangle_index) * index_stride,
+				*triangles[source_index],
+			)
+	return still_overflowing
+
+
 def _canonical_tables(
 	re_mesh,
 	lod_index,
@@ -1242,6 +1332,12 @@ def _canonical_tables(
 
 	index_format = "<I" if re_mesh.lodHeader.has32BitIndexBuffer else "<H"
 	index_stride = 4 if re_mesh.lodHeader.has32BitIndexBuffer else 2
+	if _reorder_overflowing_canonical_faces(local_faces, intervals, canonical, index_stride):
+		print(
+			f"Warning: LOD{lod_index} has a submesh whose triangles cannot fit "
+			f"{CANONICAL_WINDOW_LANES} vertices per {CANONICAL_WINDOW_INDICES} indices; "
+			"its shape keys may shade wrongly"
+		)
 	coordinate_count = max(end for _start, end, _vertex in intervals)
 	face_values = [0] * coordinate_count
 	canonical_face_vertices = [0] * coordinate_count
@@ -1349,7 +1445,7 @@ def _lod_prefix_tables(
 		face_table, vertex_table = _canonical_tables(
 			re_mesh,
 			lod_index,
-			faces[base_face * index_stride:],
+			memoryview(faces)[base_face * index_stride:],
 			visual,
 			shifted,
 			{
@@ -1861,15 +1957,18 @@ def finalize_mhwilds_export(
 			source_indices = source_reliable = None
 		# Every LOD with a blend body gets tables, so its shapes recalculate
 		# normals; the marker counts them (vanilla RE9/Onimusha, 1 = LOD0 only).
+		# Triangles may be reordered to fit the canonical lanes (written back).
+		face_buffer = bytearray(mesh_header.faceBuffer)
 		face_table, vertex_table = _lod_prefix_tables(
 			re_mesh,
 			lods[:len(bodies)],
-			bytes(mesh_header.faceBuffer),
+			face_buffer,
 			visual,
 			elements,
 			source_indices,
 			source_reliable,
 		)
+		mesh_header.faceBuffer = face_buffer
 		re_mesh._mhwildsMarkerValue = len(bodies) - sum(
 			1 for target in aliases if int(target) < len(bodies)
 		)
