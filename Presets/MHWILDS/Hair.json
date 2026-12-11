@@ -29,17 +29,6 @@
             "Padding": 0
         },
         {
-            "Property Name": "RayTrace_BaseColor",
-            "Data Type": "COLOR",
-            "Value": [
-                0.09019608050584793,
-                0.054901961237192154,
-                0.03921568766236305,
-                1.0
-            ],
-            "Padding": 0
-        },
-        {
             "Property Name": "ObjectOffset",
             "Data Type": "VEC4",
             "Value": [
@@ -47,6 +36,17 @@
                 0.0,
                 0.0,
                 0.0
+            ],
+            "Padding": 0
+        },
+        {
+            "Property Name": "RayTrace_BaseColor",
+            "Data Type": "COLOR",
+            "Value": [
+                0.09019608050584793,
+                0.054901961237192154,
+                0.03921568766236305,
+                1.0
             ],
             "Padding": 0
         },
@@ -422,27 +422,15 @@
             "Padding": 0
         },
         {
-            "Property Name": "Use_AntiTranslucent_Diffuse",
-            "Data Type": "BOOL",
-            "Value": 1.0,
-            "Padding": 0
-        },
-        {
-            "Property Name": "PassThrough",
-            "Data Type": "FLOAT",
-            "Value": 0.0,
-            "Padding": 0
-        },
-        {
-            "Property Name": "Dissolve",
-            "Data Type": "FLOAT",
-            "Value": 1.0,
-            "Padding": 0
-        },
-        {
             "Property Name": "WetBlend",
             "Data Type": "FLOAT",
             "Value": 0.0,
+            "Padding": 0
+        },
+        {
+            "Property Name": "Use_AntiTranslucent_Diffuse",
+            "Data Type": "BOOL",
+            "Value": 1.0,
             "Padding": 0
         },
         {
@@ -452,8 +440,20 @@
             "Padding": 0
         },
         {
+            "Property Name": "PassThrough",
+            "Data Type": "FLOAT",
+            "Value": 0.0,
+            "Padding": 0
+        },
+        {
             "Property Name": "Use_VertexColor_Offset",
             "Data Type": "BOOL",
+            "Value": 1.0,
+            "Padding": 0
+        },
+        {
+            "Property Name": "Dissolve",
+            "Data Type": "FLOAT",
             "Value": 1.0,
             "Padding": 0
         },

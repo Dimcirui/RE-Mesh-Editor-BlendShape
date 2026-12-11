@@ -40,17 +40,6 @@
             "Padding": 0
         },
         {
-            "Property Name": "RayTrace_BaseColor",
-            "Data Type": "COLOR",
-            "Value": [
-                1.0,
-                1.0,
-                1.0,
-                1.0
-            ],
-            "Padding": 0
-        },
-        {
             "Property Name": "ObjectOffset",
             "Data Type": "VEC4",
             "Value": [
@@ -58,6 +47,17 @@
                 0.0,
                 0.0,
                 0.0
+            ],
+            "Padding": 0
+        },
+        {
+            "Property Name": "RayTrace_BaseColor",
+            "Data Type": "COLOR",
+            "Value": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
             ],
             "Padding": 0
         },
@@ -445,6 +445,13 @@
             "Padding": 0
         },
         {
+            "Property Name": "AnimEmit_Blend",
+            "Data Type": "FLOAT",
+            "Value": 0.0,
+            "Padding": 0,
+            "FrontPadding": 0
+        },
+        {
             "Property Name": "Use_WaveMove",
             "Data Type": "BOOL",
             "Value": 0.0,
@@ -607,6 +614,27 @@
             "Padding": 0
         },
         {
+            "Property Name": "Use_Basecolor_Mask",
+            "Data Type": "FLOAT",
+            "Value": 0.0,
+            "Padding": 0,
+            "FrontPadding": 0
+        },
+        {
+            "Property Name": "Basecolor_Mask_Min",
+            "Data Type": "FLOAT",
+            "Value": 0.0,
+            "Padding": 0,
+            "FrontPadding": 0
+        },
+        {
+            "Property Name": "Basecolor_Mask_Max",
+            "Data Type": "FLOAT",
+            "Value": 1.0,
+            "Padding": 0,
+            "FrontPadding": 0
+        },
+        {
             "Property Name": "Emissive_Power",
             "Data Type": "FLOAT",
             "Value": 0.0,
@@ -679,31 +707,25 @@
             "Padding": 0
         },
         {
-            "Property Name": "Use_AntiTranslucent_Diffuse",
-            "Data Type": "BOOL",
-            "Value": 0.0,
-            "Padding": 0
-        },
-        {
-            "Property Name": "PassThrough",
-            "Data Type": "FLOAT",
-            "Value": 0.0,
-            "Padding": 0
-        },
-        {
-            "Property Name": "Dissolve",
-            "Data Type": "FLOAT",
-            "Value": 1.0,
-            "Padding": 0
-        },
-        {
             "Property Name": "WetBlend",
             "Data Type": "FLOAT",
             "Value": 0.0,
             "Padding": 0
         },
         {
+            "Property Name": "Use_AntiTranslucent_Diffuse",
+            "Data Type": "BOOL",
+            "Value": 0.0,
+            "Padding": 0
+        },
+        {
             "Property Name": "SandBlend",
+            "Data Type": "FLOAT",
+            "Value": 0.0,
+            "Padding": 0
+        },
+        {
+            "Property Name": "PassThrough",
             "Data Type": "FLOAT",
             "Value": 0.0,
             "Padding": 0
@@ -715,13 +737,13 @@
             "Padding": 0
         },
         {
-            "Property Name": "RayTrace_Emissive_Booster",
+            "Property Name": "AnimEmit_Min",
             "Data Type": "FLOAT",
             "Value": 1.0,
             "Padding": 0
         },
         {
-            "Property Name": "AnimEmit_Min",
+            "Property Name": "Dissolve",
             "Data Type": "FLOAT",
             "Value": 1.0,
             "Padding": 0
@@ -746,6 +768,12 @@
         },
         {
             "Property Name": "AnimEmitWave",
+            "Data Type": "FLOAT",
+            "Value": 1.0,
+            "Padding": 0
+        },
+        {
+            "Property Name": "RayTrace_Emissive_Booster",
             "Data Type": "FLOAT",
             "Value": 1.0,
             "Padding": 0
