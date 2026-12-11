@@ -20,6 +20,9 @@ import json
 from .export_resources import owned_export_resources, track_object, track_mesh, track_armature, temporary_collection, unpin_shape_keys
 from .operation_progress import tracked_operation, stage as progress_stage
 from .material_table import KEY as MATERIAL_TABLE_KEY, decode_table, preserve_table
+# Mesh collection property: "MHWA" when the imported Wilds mesh is from
+# Monster Hunter Wilds: Ascendance (Demo)
+WILDS_GAME_KEY = "~WILDS_GAME"
 from . import re9_bone_axes
 from math import radians,floor,sqrt
 from mathutils import Vector,Matrix
@@ -1584,6 +1587,12 @@ def importREMeshFile(filePath,options):
 		meshCollection.color_tag = "COLOR_01"
 		meshCollection["~TYPE"] = "RE_MESH_COLLECTION"
 		meshCollection["LODGroupNameHash"] = str(reMesh.fileHeader.lodGroupNameHash)
+		# Wilds and Ascendance (Demo) share the file version; export picks the
+		# header layout of the game the mesh came from.
+		if getattr(reMesh.fileHeader, "wilds_extendedHeader", None) is not None:
+			meshCollection[WILDS_GAME_KEY] = "MHWA"
+		elif WILDS_GAME_KEY in meshCollection:
+			del meshCollection[WILDS_GAME_KEY]
 		# Original slot order for the opt-in Preserve Original Material Table export option
 		meshCollection[MATERIAL_TABLE_KEY] = json.dumps(parsedMesh.materialNameList, ensure_ascii=False)
 		try:
@@ -3186,7 +3195,15 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 			showWarningMessage = True
 	meshWriteStartTime = time.time()
 	progress_stage("Serializing mesh buffers", 90)
-	reMesh = ParsedREMeshToREMesh(parsedMesh, meshVersion, normalizeWeights=options.get("normalizeWeights", True))
+	wildsGame = options.get("wildsGame")
+	if wildsGame is None:
+		wildsGame = targetCollection.get(WILDS_GAME_KEY, "MHWILDS") if targetCollection is not None else "MHWILDS"
+	reMesh = ParsedREMeshToREMesh(
+		parsedMesh,
+		meshVersion,
+		normalizeWeights=options.get("normalizeWeights", True),
+		wildsAscendance=wildsGame == "MHWA",
+	)
 	if targetCollection != None:
 		reMesh.fileHeader.lodGroupNameHash = int(targetCollection.get("LODGroupNameHash","0"))
 	progress_stage("Writing mesh file", 97)

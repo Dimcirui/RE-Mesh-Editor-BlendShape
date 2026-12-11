@@ -985,7 +985,11 @@ class FileHeader():
 		self.wilds_unkn4 = 0
 		self.wilds_unkn5 = 0
 		self.streamingInfoOffset = 0
-		
+		# Monster Hunter Wilds: Ascendance (Demo) meshes share the Wilds file
+		# version but carry 8 more header bytes (all 0xFF) before the offset
+		# table, so every offset starts at 0x30 instead of 0x28.
+		self.wilds_extendedHeader = None
+
 	def read(self,file,version):
 		self.magic = read_uint(file)
 		if self.magic != 1213416781:
@@ -1074,7 +1078,9 @@ class FileHeader():
 				self.wilds_unkn3 = read_uint(file)
 				self.wilds_unkn4 = read_uint(file)
 				self.wilds_unkn5 = read_short(file)
-				
+				if version == VERSION_MHWILDS and self._hasExtendedWildsHeader(file):
+					self.wilds_extendedHeader = file.read(8)
+
 			self.verticesOffset = read_uint64(file)
 			self.meshGroupOffset = read_uint64(file)
 			self.shadowMeshGroupOffset = read_uint64(file)
@@ -1097,6 +1103,27 @@ class FileHeader():
 			self.streamingInfoOffset = read_uint64(file)#new with wilds
 			self.sf6unkn4 = read_uint64(file)#new
 			
+	def _hasExtendedWildsHeader(self,file):
+		# In the standard layout the next value is verticesOffset, inside the
+		# file. In the extended layout it is the extra 0xFF field, and the real
+		# verticesOffset follows it.
+		pos = file.tell()
+		first = read_uint64(file)
+		second = read_uint64(file)
+		file.seek(pos)
+		return first > self.fileSize and 0 < second <= self.fileSize
+
+	def setAscendanceLayout(self):
+		# Header values of the Ascendance (Demo) meshes: the 0xFF fill from
+		# 0x20 to 0x30 and content flag bits 10 and 11.
+		self.wilds_unkn2 = 0
+		self.wilds_unkn3 = 0xFFFF0000
+		self.wilds_unkn4 = 0xFFFFFFFF
+		self.wilds_unkn5 = -1
+		self.wilds_extendedHeader = b"\xFF" * 8
+		self.contentFlag.bitFlag |= (1 << 10) | (1 << 11)
+		self.contentFlag.parseBitFlag()
+
 	def write(self,file,version):
 		write_uint(file, self.magic)
 		write_uint(file, self.version)
@@ -1172,6 +1199,8 @@ class FileHeader():
 				write_uint(file, self.wilds_unkn3)
 				write_uint(file, self.wilds_unkn4)
 				write_short(file, self.wilds_unkn5)
+				if version == VERSION_MHWILDS and self.wilds_extendedHeader is not None:
+					file.write(self.wilds_extendedHeader)
 			write_uint64(file, self.verticesOffset)
 			write_uint64(file, self.meshGroupOffset)
 			write_uint64(file, self.shadowMeshGroupOffset)
@@ -2177,11 +2206,14 @@ class sizeData:
 			
 		self.VERTEX_ELEMENT_SIZE = 8
 
-def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True):
+def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True,wildsAscendance=False):
 	print(f"Mesh Version:{meshVersion}")
-	version = meshFileVersionToNewVersionDict.get(meshVersion,getNearestRemapVersion(meshVersion)) 
+	version = meshFileVersionToNewVersionDict.get(meshVersion,getNearestRemapVersion(meshVersion))
 	print(f"Remapped Version:{version}")
 	sd = sizeData(version)
+	wildsAscendance = wildsAscendance and version == VERSION_MHWILDS
+	if wildsAscendance:
+		sd.MESH_HEADER_SIZE += 8#Ascendance (Demo) header carries 8 more bytes
 	currentOffset = 0
 	currentVertexIndex = 0
 	currentFaceIndex = 0
@@ -2740,6 +2772,8 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True):
 		reMesh.fileHeader.contentFlag.bitFlag |= 1 << 12
 	else:
 		reMesh.fileHeader.contentFlag.setBitFlag(unknFlag16,unknFlag10,hasUnknFlag8 = True, hasGroupPivot = reMesh.floatsHeader != None, hasBlendShape = reMesh.blendShapeHeader != None, hasSkeleton = reMesh.skeletonHeader != None, hasAABB = reMesh.boneBoundingBoxHeader != None)
+	if wildsAscendance:
+		reMesh.fileHeader.setAscendanceLayout()
 	vertexPosBuffer.close()
 	norTanBuffer.close()
 	UVBuffer.close()

@@ -1071,6 +1071,16 @@ class ExportREMesh(Operator, ExportHelper):
 		items=MESH_EXPORT_VERSION_ITEMS,
 		default=".1808282334",
 		)
+	wildsGame : EnumProperty(
+		name = "Game",
+		description = "Monster Hunter Wilds and Monster Hunter Wilds: Ascendance (Demo) use the same mesh version. Choose the game the mesh is for",
+		items = [
+			("AUTO", "Same as Imported Mesh", "Use the game of the imported mesh. Meshes made in Blender export for Monster Hunter Wilds"),
+			("MHWILDS", "Monster Hunter Wilds", "Standard Monster Hunter Wilds mesh"),
+			("MHWA", "Monster Hunter Wilds: Ascendance (Demo)", "Monster Hunter Wilds: Ascendance (Demo) mesh, with the demo's longer file header"),
+		],
+		default = "AUTO",
+		options = {"SKIP_SAVE"})
 	targetCollection: bpy.props.StringProperty(
 		name="",
 		description = "Set the collection containing the meshes to be exported.\nNote: Mesh collections are red and end with .mesh",
@@ -1220,6 +1230,8 @@ class ExportREMesh(Operator, ExportHelper):
 		layout = self.layout
 		layout.label(text = "Mesh Version:")
 		layout.prop(self, "filename_ext")
+		if self.filename_ext == ".241111606":
+			layout.prop(self, "wildsGame", text = "")
 		layout.label(text = "Mesh Collection:")
 		layout.prop_search(self, "targetCollection",bpy.data,"collections",icon = "COLLECTION_COLOR_01")
 		
@@ -1316,6 +1328,8 @@ class ExportREMesh(Operator, ExportHelper):
 			"limitTotalCount": self.limitTotalCount,
 			"normalizeWeights": self.normalizeWeights,
 			"preserveMaterialTable": self.preserveMaterialTable,
+			# AUTO: the game recorded on the mesh collection at import decides
+			"wildsGame": None if self.wildsGame == "AUTO" else self.wildsGame,
 		}
 		editorVersion = ".".join(str(part) for part in bl_info["version"])
 		print(f"\n{textColors.BOLD}RE-Mesh-Editor-BlendShape V{editorVersion}{textColors.ENDC}")
