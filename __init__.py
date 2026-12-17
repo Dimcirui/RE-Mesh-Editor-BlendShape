@@ -269,6 +269,11 @@ def setMeshExportDefaults(self):
 	
 
 def showMessageBox(message = "", title = "Message Box", icon = 'INFO'):
+	# No window to draw a popup in when Blender runs in background (scripted
+	# batch exports): popup_menu dereferences a null window and crashes.
+	if bpy.app.background:
+		print(f"[{title}] {message}")
+		return
 
 	def draw(self, context):
 		self.layout.label(text = message)
