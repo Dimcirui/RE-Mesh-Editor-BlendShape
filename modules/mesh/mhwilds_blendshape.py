@@ -656,6 +656,9 @@ def _region_targets(masks, valid, max_targets, row_bytes):
 		taken = np.zeros(len(valid), dtype=bool)
 		for mask in region:
 			taken |= mask
+		# Which channel's region holds a row, including the gaps its target
+		# bridged.
+		claimed = owner.copy()
 		result = []
 		retry = False
 		for cluster, mask in zip(clusters, region):
@@ -664,21 +667,30 @@ def _region_targets(masks, valid, max_targets, row_bytes):
 			try:
 				runs = _target_runs(mask, free, len(cluster), row_bytes)
 			except RuntimeError:
-				# Too many runs: absorb the region sitting in the smallest gap.
+				# Too many runs: absorb the region in the smallest gap that
+				# another region blocks. The smallest gaps between the mask's
+				# own runs are usually free ones _target_runs already bridged,
+				# and gaps over rows outside the group cannot be merged away.
 				own = _mask_runs(mask)
-				gap = min(
+				for gap in sorted(
 					range(len(own) - 1),
 					key=lambda i: own[i + 1][0] - own[i][1],
-				)
-				blocker = owner[own[gap][1]:own[gap + 1][0]]
-				blocker = blocker[blocker >= 0]
-				if not len(blocker):
+				):
+					blocker = claimed[own[gap][1]:own[gap + 1][0]]
+					blocker = blocker[blocker >= 0]
+					if len(blocker):
+						break
+				else:
 					raise
-				union(cluster[0], int(np.bincount(blocker).argmax()))
+				blocker = find(int(np.bincount(blocker).argmax()))
+				if blocker == find(cluster[0]):
+					raise
+				union(cluster[0], blocker)
 				retry = True
 				break
 			for start, end in runs:
 				taken[start:end] = True
+				claimed[start:end] = cluster[0]
 			result.append((cluster, runs))
 		if retry:
 			continue
