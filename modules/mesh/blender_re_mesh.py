@@ -633,8 +633,9 @@ def _build_blend_shape_entries_for_export(
 		rawBasisMesh = bpy.data.meshes.new_from_object(
 			rawsubmesh.evaluated_get(depsgraph)
 		)
-		# Corner normals are read before triangulation: basis and key copies
-		# share the untriangulated corner order, triangulation may differ.
+		# Neither copy is triangulated: only vertex positions and corner
+		# normals are read, and triangulating keeps every vertex (it cost
+		# most of the export time on faces with hundreds of keys).
 		rawBasisMesh.transform(transformMatrix)
 		wantNormals = exportNormals is not None and len(exportNormals) == len(
 			sourceVertexIndexList
@@ -646,8 +647,6 @@ def _build_blend_shape_entries_for_export(
 			basisTurnNormals = (
 				_geometric_corner_normals(rawBasisMesh) if surfaceTurn else basisCornerNormals
 			)
-		if _has_non_triangles(rawBasisMesh):
-			triangulateMesh(rawBasisMesh)
 
 		def positionKey(coordinate):
 			return (
@@ -726,6 +725,7 @@ def _build_blend_shape_entries_for_export(
 		# _temporarily_zero_shape_key_values zeroed every exported key, so
 		# only the previous key needs resetting.
 		previousKey = None
+		topologyChangedKeys = []
 		for shapeKey in shapeKeys:
 			if previousKey is not None:
 				previousKey.value = 0.0
@@ -763,12 +763,9 @@ def _build_blend_shape_entries_for_export(
 							shapeCornerNormals[corners],
 						)
 					else:
-						print(
-							f"Shape key {shapeKey.name} on {rawsubmesh.name} changes "
-							"topology; exporting its base normals"
+						topologyChangedKeys.append(
+							f"{shapeKey.name} ({len(shapeCornerVertices)} corners)"
 						)
-				if _has_non_triangles(shapeMesh):
-					triangulateMesh(shapeMesh)
 				shapePositions = _vertex_positions(shapeMesh)
 				valid = mappedInBasis & (mappedRows < len(shapePositions))
 				deltas = np.zeros((len(mappedRows), 3), dtype=np.float32)
@@ -789,6 +786,18 @@ def _build_blend_shape_entries_for_export(
 						for sourceIndex in sourceVertexIndexList
 					], dtype=np.uint32)
 			result.append(entry)
+		if topologyChangedKeys:
+			# One line per object: a line per key flooded the console.
+			modifiers = ", ".join(
+				f"{modifier.name} ({modifier.type})"
+				for modifier in rawsubmesh.modifiers if modifier.show_viewport
+			) or "none"
+			print(
+				f"{len(topologyChangedKeys)} shape keys on {rawsubmesh.name} change "
+				f"the evaluated topology (basis {len(basisCornerVertices)} corners; "
+				f"modifiers: {modifiers}); exporting their base normals: "
+				+ ", ".join(topologyChangedKeys)
+			)
 	finally:
 		if "rawBasisMesh" in locals():
 			bpy.data.meshes.remove(rawBasisMesh)
