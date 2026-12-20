@@ -204,8 +204,10 @@ class OBJECT_PT_MDFFlagsPanel(Panel):
 			if bit == 32:
 				col2.separator()
 				col2.separator(type = "LINE")
-			prop(col2, flags,name)
-		
+			row = col2.row()
+			row.enabled = not name.startswith("reserved")#Unnamed bits, zero in vanilla files
+			prop(row, flags,name)
+
 
 class OBJECT_PT_MDFMaterialPropertyListPanel(Panel):
 	bl_label = "Property List"
