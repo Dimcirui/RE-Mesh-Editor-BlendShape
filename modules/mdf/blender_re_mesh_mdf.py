@@ -445,24 +445,143 @@ def textureImagesUsable(imageList):
 	#Reading size also forces lazy file-backed images to expose failed decoding.
 	return bool(imageList) and all(image != None and image.size[0] > 0 and image.size[1] > 0 and image.has_data for image in imageList)
 
-#Raw RGBA8 values measured from original .241106027 TEX resources, not guessed from slot names.
-#Engine-wide resources: RE4 .143221013 copies decode to the same values (within BC rounding).
-#Exact logical paths only: arbitrary character textures containing "null" remain ordinary failures.
-MHWILDS_NULL_TEXTURES = {
+# Measured top-mip RGBA8 preview values and image counts. Only uniform textures
+# with identical layers qualify. Keep exact MDF paths, including game prefixes.
+# Constant cube faces retain their count. A solid volume needs one 2D preview.
+SYSTEM_NULL_TEXTURES = {
+	'_chainsaw/mastermaterial/textures/nullatod':((255, 255, 255, 0),1),
+	'_chainsaw/mastermaterial/textures/nullbasemetallic':((255, 255, 255, 0),1),
+	'_chainsaw/mastermaterial/textures/nullbasemsc_alb':((255, 255, 255, 255),1),
+	'_chainsaw/mastermaterial/textures/nullblack_128':((0, 0, 0, 255),1),
+	'_chainsaw/mastermaterial/textures/nullblack_256':((0, 0, 0, 255),1),
+	'_chainsaw/mastermaterial/textures/nullblack_64':((0, 0, 0, 255),1),
+	'_chainsaw/mastermaterial/textures/nullblack_msk4':((0, 0, 0, 3),1),
+	'_chainsaw/mastermaterial/textures/nullgray':((128, 128, 128, 255),1),
+	'_chainsaw/mastermaterial/textures/nullgray_64':((128, 128, 128, 255),1),
+	'_chainsaw/mastermaterial/textures/nullgray_msk4':((128, 128, 128, 127),1),
+	'_chainsaw/mastermaterial/textures/nullgray_tu1':((128, 128, 128, 255),1),
+	'_chainsaw/mastermaterial/textures/nullgrayarray':((128, 128, 128, 128),1),
+	'_chainsaw/mastermaterial/textures/nullstitch':((127, 126, 0, 0),2),
+	'_chainsaw/mastermaterial/textures/nullstitch0':((127, 126, 0, 0),1),
+	'_chainsaw/mastermaterial/textures/nullwhite_1024':((255, 255, 255, 255),1),
+	'_chainsaw/mastermaterial/textures/nullwhite_128':((255, 255, 255, 255),1),
+	'_chainsaw/mastermaterial/textures/nullwhite_256':((255, 255, 255, 255),1),
+	'_chainsaw/mastermaterial/textures/nullwhite_64':((255, 255, 255, 255),1),
+	'_chainsaw/mastermaterial/textures/nullwhitearray':((255, 255, 255, 255),1),
+	'_chainsaw/mastermaterial/textures/nullwhiteblack':((255, 255, 255, 0),1),
+	'_chainsaw/mastermaterial/textures/nullwrinklenormalmap':((128, 129, 255, 0),1),
+	'_chainsaw/postprocess/light/projection/nullblack':((0, 0, 0, 255),1),
+	'_chainsaw/postprocess/light/projection/nullwhite':((255, 255, 255, 255),1),
+	'_chainsaw/test/escapeonline/systems/rendering/nullwhite':((255, 255, 255, 255),1),
+	'_chainsaw/vfx/recordsystem/recordtexture/basetextures/null_black_msk4':((0, 0, 0, 0),1),
+	'_develop/personal/environment/kanematsu/textures/null/nullhako_nrro':((254, 138, 255, 126),1),
+	'_develop/personal/environment/kanematsu/textures/null/nullhako_rgh':((255, 0, 0, 255),1),
+	'art/library/flowmap/001/capcom/cc_flow_null_04_msk3':((129, 255, 255, 255),1),
+	'art/library/light/lightpostlibrary/lp_assets/texture/check/lp_nullblack':((0, 0, 0, 255),1),
+	'art/library/light/lightpostlibrary/lp_assets/texture/check/lp_nullcolorgray':((117, 117, 117, 255),1),
+	'art/library/light/lightpostlibrary/lp_assets/texture/check/lp_nullcolorgreen':((0, 255, 0, 255),1),
+	'art/library/light/lightpostlibrary/lp_assets/texture/check/lp_nullcolorred':((255, 0, 0, 255),1),
 	'art/library/light/lightpostlibrary/lp_assets/texture/check/lp_nullgray':((129, 128, 129, 255),1),
+	'art/library/light/lightpostlibrary/lp_assets/texture/check/lp_nullnormal':((127, 127, 254, 0),1),
+	'art/library/light/lightpostlibrary/lp_assets/texture/check/lp_nullwhite':((255, 255, 255, 255),1),
+	'art/model/character/ch00/commontextures/null_face_nrm':((127, 127, 254, 0),1),
+	'art/model/character/ch00/commontextures/null_face_nrro':((255, 116, 255, 127),1),
+	'art/model/character/ch00/commontextures/null_face_rgh':((255, 0, 0, 255),1),
+	'art/model/character/ch02/commontextures/common/null_green':((0, 255, 0, 255),1),
+	'art/model/character/ch02/commontextures/common/null_red':((255, 0, 0, 255),1),
+	'art/stage/common/env_nullblue_msk3':((0, 0, 255, 255),1),
+	'art/stage/common/env_nullgreen_msk3':((0, 255, 0, 255),1),
+	'art/stage/common/env_nullpink_msk3':((255, 0, 255, 255),1),
+	'art/stage/common/env_nullwhite_msk3':((255, 255, 255, 255),1),
+	'art/stage/common/env_nullyellow_msk3':((255, 255, 0, 255),1),
+	'art/stage/common/nullred':((255, 0, 0, 255),1),
+	'art/stage/st103/st103_a00/textures/st103_river_null_flowmap_msk3':((126, 0, 0, 255),1),
+	'art/stage/st202/st202_000/textures/nullnormal_nrm':((127, 127, 254, 0),1),
+	'art/vfx/texture/enemy/scar/11_em_scar_atlas_null':((255, 255, 255, 0),6),
+	'character/ch/ch00/0020/null_black_msk4':((0, 0, 0, 0),1),
+	'mastermaterial/textures/null_albd':((255, 255, 255, 0),1),
 	'mastermaterial/textures/null_fur_up_msk3':((129, 255, 129, 255),1),
 	'mastermaterial/textures/null_nrro':((123, 128, 255, 127),1),
+	'mastermaterial/textures/null_nrrt':((123, 128, 0, 127),1),
 	'mastermaterial/textures/nullblack_alpha_msk4':((0, 0, 0, 0),1),
+	'mastermaterial/textures/nullfurvelocity':((0, 0, 0, 0),1),
+	'mastermaterial/textures/nullgray_srgb_alb':((129, 128, 129, 255),1),
+	'mastermaterial/textures/nullmsk1':((255, 0, 0, 255),1),
+	'mastermaterial/textures/texturearray/nullatos_array':((255, 0, 255, 255),2),
+	'mastermaterial/textures/texturearray/nullgray_array':((129, 128, 129, 255),2),
+	'mastermaterial/textures/texturearray/nullnrro_array':((128, 127, 255, 127),2),
 	'mastermaterial/textures/texturearray/nullwhite_array':((255, 255, 255, 255),2),
+	'materialshader/texture/null_detaillayermask_msk4':((0, 0, 0, 0),1),
+	'materialshader/texture/nulltexture/null_allblack':((0, 0, 0, 0),1),
+	'materialshader/texture/nulltexture/null_cvt':((255, 0, 0, 255),1),
+	'materialshader/texture/nulltexture/null_fur_up_msk3':((129, 255, 129, 255),1),
+	'materialshader/texture/nulltexture/null_nrrc':((128, 128, 255, 128),1),
+	'materialshader/texture/nulltexture/null_nrro':((128, 128, 255, 127),1),
+	'materialshader/texture/nulltexture/null_nrrt':((128, 128, 0, 127),1),
+	'materialshader/texture/nulltexture/null_stcf':((255, 255, 255, 255),1),
+	'materialshader/texture/nulltexture/null_stcm':((255, 255, 255, 255),1),
+	'materialshader/texture/nulltexture/nullblack_alpha_msk4':((0, 0, 0, 0),1),
+	'materialshader/texture/nulltexture/nullgray_albd':((120, 120, 120, 83),1),
+	'materialshader/texture/nulltexture/nullgray_srgb_alb':((129, 128, 129, 255),1),
+	'materialshader/texture/nulltexture/nullrcto':((126, 255, 255, 255),1),
+	'materialshader/textures/nullanisoflow':((127, 255, 127, 255),1),
+	'materialshader/textures/nullbasemetallic':((255, 255, 255, 0),1),
+	'materialshader/textures/nullblack_1024':((0, 0, 0, 255),1),
+	'materialshader/textures/nullblack_128':((0, 0, 0, 255),1),
+	'materialshader/textures/nullblack_64':((0, 0, 0, 255),1),
+	'materialshader/textures/nullblack_msk4':((0, 0, 0, 0),1),
+	'materialshader/textures/nullgray_256':((128, 128, 128, 255),1),
+	'materialshader/textures/nullgray_512':((128, 128, 128, 255),1),
+	'materialshader/textures/nullgray_64':((128, 128, 128, 255),1),
+	'materialshader/textures/nullgray_msk4':((128, 128, 128, 127),1),
+	'materialshader/textures/nullnormalblack':((128, 129, 255, 0),1),
+	'materialshader/textures/nullwhite_128':((255, 255, 255, 255),1),
+	'materialshader/textures/nullwhite_2048':((255, 255, 255, 255),1),
+	'materialshader/textures/nullwhite_256':((255, 255, 255, 255),1),
+	'materialshader/textures/nullwhite_4096':((255, 255, 255, 255),1),
+	'materialshader/textures/nullwhite_512':((255, 255, 255, 255),1),
+	'materialshader/textures/nullwhite_64':((255, 255, 255, 255),1),
+	'materialshader/textures/nullwhite_8192':((255, 255, 255, 255),1),
+	'materialshader/textures/nullwhiteblack':((255, 255, 255, 0),1),
 	'systems/develop/ecotope/common/nullwhite_png':((255, 255, 255, 255),1),
+	'systems/develop/ecotope/common/nullwhite_rgba16float':((255, 255, 255, 255),1),
 	'systems/rendering/nullatos':((255, 0, 255, 255),1),
 	'systems/rendering/nullblack':((0, 0, 0, 255),1),
+	'systems/rendering/nullblack3d':((0, 0, 0, 255),1),
+	'systems/rendering/nullblackcubemap':((0, 0, 0, 255),6),
 	'systems/rendering/nullgray':((129, 128, 129, 255),1),
+	'systems/rendering/nulllightmap':((0, 0, 0, 255),4),
 	'systems/rendering/nullnormal':((127, 127, 254, 0),1),
 	'systems/rendering/nullnormalroughness':((128, 128, 255, 128),1),
 	'systems/rendering/nullnormalroughnessocclusion':((128, 127, 255, 127),1),
 	'systems/rendering/nullwhite':((255, 255, 255, 255),1),
+	'systems/rendering/nullwhitecubemap':((255, 255, 255, 255),6),
+	'vfx/texture/tex_other/nullas_atos':((0, 255, 0, 255),1),
+	'vfx/texture/tex_other/nullblack_msk4':((0, 0, 0, 0),1),
+	'vfx/texture/tex_other/nullwhite_msk4':((255, 255, 255, 255),1),
 }
+
+# Same logical path, different BC rounding in these games.
+_NULL_OVERRIDES = {
+	'MHR':{
+		'systems/rendering/nullgray':((128, 128, 128, 255),1),
+		'systems/rendering/nullnormal':((127, 126, 255, 0),1),
+		'systems/rendering/nullnormalroughness':((128, 128, 254, 128),1),
+		'systems/rendering/nullnormalroughnessocclusion':((127, 127, 255, 127),1),
+	},
+	'RE4':{
+		'systems/rendering/nullgray':((128, 128, 128, 255),1),
+		'systems/rendering/nullnormal':((127, 126, 255, 0),1),
+		'systems/rendering/nullnormalroughness':((128, 128, 254, 128),1),
+		'systems/rendering/nullnormalroughnessocclusion':((127, 127, 255, 127),1),
+	},
+	'RE9':{
+		'systems/rendering/nullgray':((128, 128, 128, 255),1),
+		'systems/rendering/nullnormalroughness':((128, 128, 254, 128),1),
+		'systems/rendering/nullnormalroughnessocclusion':((127, 127, 255, 127),1),
+	},
+}
+_NULL_OVERRIDES["MHRSB"] = _NULL_OVERRIDES["MHR"]
 
 #Slot -> the null vanilla MDFs bind when the slot is unused: the most common null per slot across
 #all 11701 vanilla .mdf2.45 (>= 3 uses, >= half of that slot's null bindings, measured nulls only).
@@ -491,14 +610,16 @@ MHWILDS_FUR_NOISE_MISSING_KEY = "re_mdf_preview_fur_noise_missing"
 def getSystemNullTextureImages(texturePath,textureType,outputPath,gameName):
 	key = texturePath.replace("\\","/").replace("@","").lower()
 	key = re.sub(r"\.tex(?:\.\d+)?$","",key)
-	entry = MHWILDS_NULL_TEXTURES.get(key)
+	overrides = _NULL_OVERRIDES.get(gameName,{})
+	entry = overrides.get(key,SYSTEM_NULL_TEXTURES.get(key))
 	if entry == None:
 		return None
 	rgba,layerCount = entry
 	colorSpace = "sRGB" if textureType in albedoTypeSet or textureType == "MultiBlend_ALBDMap" or "alb" in outputPath.rsplit("_",1)[-1].lower() else "Non-Color"
 	images = []
 	for layer in range(layerCount):
-		cacheKey = f"MHWILDS:{key}:{colorSpace}:{layer}"
+		variant = gameName if key in overrides else "MHWILDS"
+		cacheKey = f"{variant}:{key}:{colorSpace}:{layer}"
 		#Separate data/color consumers so addImageNode cannot change a shared image's interpretation.
 		image = next((image for image in bpy.data.images if image.get("re_mdf_null_fallback_key") == cacheKey and textureImagesUsable([image])),None)
 		if image == None:
@@ -606,6 +727,7 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 	
 	loadedImageDict = dict()
 	errorFileSet = set()
+	conversionErrors = {}
 	mdfVersion = mdfFile.fileVersion
 	if gameName == None:
 		gameName = getMDFVersionToGameName(mdfVersion)
@@ -679,25 +801,15 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 					if texPath != None:
 						if texPath not in loadedImageDict:
 							try:
-								if texPath not in errorFileSet:
-									imageList = loadTex(texPath,outputPath,texConv,reloadCachedTextures,USE_DDS)
-									if not textureImagesUsable(imageList):
-										raise ValueError("Texture loading returned no usable image data (possibly an incomplete array)")
-									loadedImageDict[texPath] = imageList
-									#print(imageList)
+								imageList = loadTex(texPath,outputPath,texConv,reloadCachedTextures,USE_DDS)
+								if not textureImagesUsable(imageList):
+									raise ValueError("Texture loading returned no usable image data (possibly an incomplete array)")
 							except Exception as err:
 								imageList = [None]
-								loadedImageDict[texPath] = imageList
-								errorFileSet.add(texPath)
-								
-								raiseWarning(f"An error occured while attempting to convert {texPath} - {str(err)}")
+								conversionErrors[texPath] = str(err)
+							loadedImageDict[texPath] = imageList
 						else:
 							imageList = loadedImageDict[texPath]
-					else:
-						if texture not in errorFileSet:
-							raiseWarning("Could not find texture: " + texture + ", skipping...")
-							errorFileSet.add(texture)
-							imageList = [None]
 					if not textureImagesUsable(imageList):
 						nullImages = getSystemNullTextureImages(texture,textureType,outputPath,gameName)
 						if nullImages != None:
@@ -712,6 +824,14 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 							nullPreviewTextures.append({"slot":textureType,"path":texture,"fallback":slotNull})
 					if not textureImagesUsable(imageList):
 						imageList = [None]
+						# Only warn after both exact-path and slot substitutions have failed.
+						errorKey = texPath or texture
+						if errorKey not in errorFileSet:
+							errorFileSet.add(errorKey)
+							if texPath in conversionErrors:
+								raiseWarning(f"An error occurred while attempting to convert {texPath} - {conversionErrors[texPath]}")
+							else:
+								raiseWarning(f"Could not find texture: {texture}, skipping...")
 						#Loading unused/disabled slots for inspection must not blank a valid preview.
 						if gameName == "MHWILDS" and textureType == "FurNoiseMap":
 							if isUsedTexture:

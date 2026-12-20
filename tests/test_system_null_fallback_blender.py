@@ -42,10 +42,12 @@ def render(image,slot,path,alpha=False):
     result=bpy.data.images.load(scene.render.filepath,check_existing=False);pixels=np.array(result.pixels[:]).reshape(8,8,4);value=pixels[4,4,:3].copy();bpy.data.images.remove(result)
     return value
 
-names=('Texconv','unload_texconv','getTexPath','loadTex','showErrorMessageBox','getChunkPathList')
+names=('raiseWarning','Texconv','unload_texconv','getTexPath','loadTex','showErrorMessageBox','getChunkPathList')
 originals={name:getattr(main,name) for name in names}
 good=bpy.data.images.new('Real working image',2,2,alpha=True);good.generated_color=(.2,.4,.6,1)
 errors=[]
+warnings=[]
+main.raiseWarning=warnings.append
 main.Texconv=lambda:None;main.unload_texconv=lambda:None;main.getChunkPathList=lambda game:[];main.showErrorMessageBox=errors.append
 main.getTexPath=lambda base,*a,**k:base if base in ('good','throws') else None
 def load(path,*a,**k):
@@ -57,10 +59,10 @@ def entry(name,bindings):
     for slot,path in bindings:
         tex=mdf.TextureBinding();tex.textureType=slot;tex.texturePath=path;mat.textureList.append(tex)
     return mat
-def run(entries,existing=None):
+def run(entries,existing=None,game='MHWILDS'):
     file=mdf.MDFFile();file.fileVersion=45;file.materialList=entries
     mats=existing or {e.materialName:bpy.data.materials.new(e.materialName) for e in entries}
-    main.importMDF(file,mats,False,False,False,True,gameName='MHWILDS')
+    main.importMDF(file,mats,False,False,False,True,gameName=game)
     check('import completes: '+','.join(mats),not errors)
     return mats
 def is_grey(mat):return 'RE Missing Texture Fallback' in mat.node_tree.nodes
@@ -69,9 +71,9 @@ try:
     #The constant catalog must reproduce decoded source pixels, including alpha and array layers.
     if args.evidence:
         evidence=json.loads((args.evidence/'null_texture_evidence.json').read_text(encoding='utf-8'))
-        check('all 12 independently decoded resources are represented',len(evidence)==12 and len(main.MHWILDS_NULL_TEXTURES)==12)
+        check('all 12 independently decoded resources are represented',len(evidence)==12)
         for e in evidence:
-            rgba,count=main.MHWILDS_NULL_TEXTURES[e['path'].rsplit('.tex.',1)[0].lower()]
+            rgba,count=main.SYSTEM_NULL_TEXTURES[e['path'].rsplit('.tex.',1)[0].lower()]
             check('constant catalog matches original TEX: '+e['path'],count==len(e['layers']) and all(np.max(np.abs(np.array(rgba)/255-np.array(layer['first_rgba'])))<1e-7 for layer in e['layers']))
             #Check actual shader color and alpha after addImageNode refreshes image settings.
             for slot in ['NormalRoughnessOcclusionMap','BaseDielectricMap']:
@@ -85,10 +87,16 @@ try:
                 check('rendered null matches real color/alpha '+slot+': '+e['path'],max(color_error,alpha_error)<2e-5,{'max_color_error':color_error,'max_alpha_error':alpha_error})
                 bpy.data.images.remove(real)
 
-    for path in main.MHWILDS_NULL_TEXTURES:
+    for path in main.SYSTEM_NULL_TEXTURES:
         mat=run([entry('Known null',[('BaseDielectricMap',path+'.tex')])])['Known null']
         check('known null does not replace the whole material: '+path,not is_grey(mat) and 're_mdf_preview_missing_textures' not in mat and len(json.loads(mat['re_mdf_preview_null_fallbacks']))==1)
 
+    rise=run([entry('Rise face',[('BaseDielectricMap','MasterMaterial/Textures/NullFurVelocity.tex')])],game='MHRSB')['Rise face']
+    image=rise.node_tree.nodes['BaseDielectricMap'].image
+    check('Sunbreak FurVelocity is transparent black',not is_grey(rise) and tuple(image.generated_color)==(0,0,0,0))
+    for game,expected in [('MHWILDS',129),('MHRSB',128),('RE4',128),('RE9',128),('MHWILDS',129)]:
+        gray=main.getSystemNullTextureImages('systems/rendering/NullGray.tex','NormalMap','gray.png',game)[0]
+        check('game-specific gray '+game,round(gray.generated_color[0]*255)==expected)
     cases=[entry('Normal nulls',[('BaseDielectricMap','good.tex'),('NormalRoughnessOcclusionMap','systems/rendering/NullNormalRoughnessOcclusion.tex'),('AlphaTranslucentOcclusionSSSMap','systems/rendering/NullATOS.tex')]),entry('Repeat nulls',[('BaseDielectricMap','good.tex'),('NormalRoughnessOcclusionMap','systems/rendering/NullNormalRoughnessOcclusion.tex')])]
     mats=run(cases)
     check('NRRO/ATOS default maps retain the actual base texture',not is_grey(mats['Normal nulls']) and mats['Normal nulls'].node_tree.nodes['BaseDielectricMap'].image==good)
@@ -120,6 +128,10 @@ try:
     main.loadTex=lambda *a,**k:[good]
     run([entry('Invalid real null',[('BaseDielectricMap','systems/rendering/NullWhite.tex')])],existing={'Invalid real null':mat})
     check('reapplying after original null recovery clears substitute diagnostics','re_mdf_preview_null_fallbacks' not in mat and mat.node_tree.nodes['BaseDielectricMap'].image==good)
+    check('successful path and slot substitutions are silent',not warnings,warnings.copy())
+    main.getTexPath=lambda *a,**k:None
+    run([entry('Unresolved',[('BaseDielectricMap','real_missing.tex')])],game='MHRSB')
+    check('unresolved file still warns',sum('Could not find texture: real_missing.tex' in w for w in warnings)==1,warnings.copy())
 finally:
     for name,value in originals.items():setattr(main,name,value)
     scratch.cleanup()
