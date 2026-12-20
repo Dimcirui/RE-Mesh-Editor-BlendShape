@@ -31,6 +31,7 @@ gameNameMDFVersionDict = {
 	"RE8":19,
 	"RE2RT":21,
 	"RE3RT":21,
+	"RE7RT":21,
 	"MHRSB":23,
 	"SF6":31,
 	"RE4":32,
@@ -47,7 +48,7 @@ def getMDFVersionToGameName(gameName):
 	return gameNameMDFVersionDict.get(gameName,-1)
 
 #Version 51 is shared by games with different material entry layouts
-MDF_LAYOUT_RE9 = "RE9"#108 byte material entry, extra uint64 offset before property headers offset
+MDF_LAYOUT_RE9 = "RE9"#108 byte material entry, extra uint64 flags after flagsB
 MDF_LAYOUT_ONIWOTS = "ONIWOTS"#104 byte material entry, extra int (float count of property data) after property count
 #(material entry size, position of the int counts after property count, position of the uint64 offsets) per layout
 MDF_LAYOUT_ENTRY_INFO = {
@@ -201,7 +202,8 @@ class MDFFlagsB_bits(ctypes.LittleEndianStructure):
 					("DitheredLodTransitionEnable",c_int32,1),
 					("reserved0",c_int32,1),
 					("TransparentPriorityBias",c_int32,8),
-					("reserved1",c_int32,8),
+					("RoughTransparentDepth",c_int32,1),
+					("reserved1",c_int32,7),
 					("reserved2",c_int32,8),
 		
 				]
@@ -213,6 +215,69 @@ class MDFFlagsB(ctypes.Union):
 					("flagValues",    MDFFlagsB_bits ),
 					("asInt32", c_int32)
 				]		
+#The material flags change layout across versions. Bits are counted over flags (0-31) and flagsB (32-63) as one 64 bit value.
+#(name, first bit, width, signed). Layouts follow REasy's per version table (github.com/seifhassine/REasy).
+def _flagRun(names,first = 0):
+	return tuple((name,first+i,1,False) for i,name in enumerate(names))
+_BASE_FLAGS = _flagRun(("BaseTwoSideEnable","BaseAlphaTestEnable","ShadowCastDisable","VertexShaderUsed",
+						"EmissiveUsed","TessellationEnable","EnableIgnoreDepth","AlphaMaskUsed"))
+_TWO_SIDE_FLAGS = _flagRun(("ForcedTwoSideEnable","TwoSideEnable"),8)
+_PHONG_FACTOR = ("PhongFactor",16,8,False)
+_V19_UPPER_FLAGS = _flagRun(("RoughTransparentEnable","ForcedAlphaTestEnable","AlphaTestEnable","SSSProfileUsed",
+							"EnableStencilPriority","RequireDualQuaternion","PixelDepthOffsetUsed","NoRayTracing"),24)
+_V21_FLAGS = _BASE_FLAGS + _TWO_SIDE_FLAGS + (("TransparentZPostPassEnable",10,1,False),("TessFactor",11,5,False),_PHONG_FACTOR) + _V19_UPPER_FLAGS
+#First version of each layout, newest first
+MDF_FLAG_LAYOUTS = (
+	(31,_V21_FLAGS + _flagRun(("TransparentDistortionEnable","AlphaUsed","BakeTextureUseSecondaryUV","ForwardPrepassEnabled",
+								"ForcedAlphaTestEnableShadow","TessellationZPrepassDisable","DitheredLodTransitionEnable","reserved0"),32)
+		+ (("TransparentPriorityBias",40,8,True),("RoughTransparentDepth",48,1,False),("reserved1",49,7,False),("reserved2",56,8,False))),
+	(21,_V21_FLAGS),
+	(19,_BASE_FLAGS + _TWO_SIDE_FLAGS + (("TessFactor",10,6,False),_PHONG_FACTOR) + _V19_UPPER_FLAGS),
+	(13,_BASE_FLAGS + (("TessFactor",8,8,False),_PHONG_FACTOR) + _flagRun(("RoughTransparentEnable","ForcedAlphaTestEnable","AlphaTestEnable"),24)),
+	(10,_BASE_FLAGS + (("TessFactor",8,8,False),_PHONG_FACTOR) + _flagRun(("ForcedAlphaTestEnable","AlphaTestEnable"),24)),
+	)
+
+def getMDFFlagLayout(version):
+	#Unknown versions use the newest layout
+	if version is None or version < 0:
+		return MDF_FLAG_LAYOUTS[0][1]
+	for firstVersion,layout in MDF_FLAG_LAYOUTS:
+		if version >= firstVersion:
+			return layout
+	return MDF_FLAG_LAYOUTS[-1][1]
+
+def combineMDFFlags(flagsInt,flagsBInt):
+	return (flagsInt & 0xFFFFFFFF) | ((flagsBInt & 0xFFFFFFFF) << 32)
+
+def splitMDFFlags(value):
+	#Returns both halves as signed int32, the way they are stored in MDFFlags.asInt32 and the Blender properties
+	def toInt32(v):
+		v &= 0xFFFFFFFF
+		return v - (1 << 32) if v & 0x80000000 else v
+	return toInt32(value),toInt32(value >> 32)
+
+def getMDFFlagField(value,field):
+	name,bit,width,signed = field
+	fieldValue = (value >> bit) & ((1 << width) - 1)
+	if signed and fieldValue & (1 << (width - 1)):
+		fieldValue -= 1 << width
+	return fieldValue
+
+def setMDFFlagField(value,field,fieldValue):
+	name,bit,width,signed = field
+	mask = ((1 << width) - 1) << bit
+	return (value & ~mask) | ((int(fieldValue) << bit) & mask)
+
+class MDFFlagView():
+	#Named read access to a material's flags in the layout of its version. Names the version lacks read as 0.
+	def __init__(self,flagsInt,flagsBInt,version):
+		value = combineMDFFlags(flagsInt,flagsBInt)
+		self.values = {field[0]:getMDFFlagField(value,field) for field in getMDFFlagLayout(version)}
+	def __getattr__(self,name):
+		if name == "values":
+			raise AttributeError(name)
+		return self.values.get(name,0)
+
 def debugprint(string):
 	if DEBUG_MODE:
 		print(string)
@@ -332,9 +397,10 @@ class MMTRSData():
 		self.offsetList = []
 		self.indexDataList = []
 
-	def read(self,file):
-		#Amount of offsets always seems to be 8, nothing indicates count
-		for i in range(0,8):
+	def read(self,file,shaderLODNum = 4):
+		#Two index lists per shader LOD. Files that give no LOD count are read as 4 LODs.
+		listCount = shaderLODNum * 2 if shaderLODNum > 0 else 8
+		for i in range(0,listCount):
 			self.offsetList.append(read_uint64(file))
 		for offset in self.offsetList:
 			file.seek(offset)
@@ -397,7 +463,7 @@ class Material():
 		self.shaderLODNum = 0#SF6 and newer
 		self.ver32Unkn1 = -1#Unused, kept for legacy support
 		self.ver32Unkn2 = -1#Unused, kept for legacy support
-		self.ver51UnknOffset = 0#Pragmata demo, unkn struct pointer
+		self.materialFlags2 = 0#Version 51 except Onimusha WotS, uint64 after flagsB, zero in every RE9 material seen
 		self.propHeadersOffset = 0
 		self.texHeadersOffset = 0
 		self.GPUBufferOffset = 0
@@ -435,13 +501,13 @@ class Material():
 		if version >= 31:
 			self.flags.asInt32 = read_int(file)
 			self.flagsB.asInt32 = read_int(file)
+			if version >= 51 and layout != MDF_LAYOUT_ONIWOTS:
+				self.materialFlags2 = read_uint64(file)
 			self.shaderLODNum = read_int(file)
 		else:
 			self.flags.asInt32 = read_int(file)
 		#debugprint("flags:"+str(self.flags.asInt32))
 		
-		if version >= 51 and layout != MDF_LAYOUT_ONIWOTS:
-			self.ver51UnknOffset = read_uint64(file)
 		self.propHeadersOffset = read_uint64(file)
 		self.texHeadersOffset = read_uint64(file)
 		if version >= 19:
@@ -454,7 +520,7 @@ class Material():
 		if self.mmtrsDataOffset != 0:
 			file.seek(self.mmtrsDataOffset)
 			self.mmtrsData = MMTRSData()
-			self.mmtrsData.read(file)
+			self.mmtrsData.read(file,self.shaderLODNum)
 		file.seek(self.matNameOffset)
 		self.materialName = read_unicode_string(file)
 		file.seek(self.mmtrPathOffset)
@@ -569,11 +635,11 @@ class Material():
 		if version >= 31:
 			write_int(file,self.flags.asInt32)
 			write_int(file,self.flagsB.asInt32)
+			if version >= 51 and layout != MDF_LAYOUT_ONIWOTS:
+				write_uint64(file, self.materialFlags2)
 			write_int(file, self.shaderLODNum)
 		else:
 			write_int(file,self.flags.asInt32)
-		if version >= 51 and layout != MDF_LAYOUT_ONIWOTS:
-			write_uint64(file, self.ver51UnknOffset)
 		write_uint64(file, self.propHeadersOffset)
 		write_uint64(file, self.texHeadersOffset)
 		if version >= 19:
@@ -792,9 +858,10 @@ class MDFFile():
 		for material in self.materialList:
 			if material.mmtrsData != None:
 				material.mmtrsDataOffset = currentMMTRSOffset
-				currentMMTRIndexListOffset =  currentMMTRSOffset + 8 * 8
+				listCount = len(material.mmtrsData.indexDataList)
+				currentMMTRIndexListOffset =  currentMMTRSOffset + 8 * listCount
 				material.mmtrsData.offsetList.clear()
-				for i in range(0,8):
+				for i in range(0,listCount):
 					material.mmtrsData.offsetList.append(currentMMTRIndexListOffset)
 					currentMMTRIndexListOffset +=  4 + 4 * len(material.mmtrsData.indexDataList[i])
 				currentMMTRSOffset = currentMMTRIndexListOffset

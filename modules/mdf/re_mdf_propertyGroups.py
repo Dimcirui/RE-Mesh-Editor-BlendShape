@@ -1,7 +1,8 @@
 #Author: NSA Cloud
 import bpy
 import os
-from .file_re_mdf import MDFFlags,MDFFlagsB
+from .file_re_mdf import MDF_FLAG_LAYOUTS,getMDFFlagLayout,combineMDFFlags,splitMDFFlags,getMDFFlagField,setMDFFlagField
+from .re_mdf_shading_types import shadingTypeNames
 from bpy.props import (StringProperty,
 					   BoolProperty,
 					   IntProperty,
@@ -60,8 +61,6 @@ def filterSFurCollection(self, collection):
     return True if ((collection.get("~TYPE") == "RE_SFUR_COLLECTION") or (".sfur" in collection.name)) else False
 
 
-flags = MDFFlags()#Bitflag struct
-flagsB = MDFFlagsB()#Bitflag struct
 def linkBlenderMaterial(materialObj,materialName):
 	
 	#Check if material name is used more than once, link it if it's only used once
@@ -151,40 +150,38 @@ def update_materialName(self, context):
 	except:
 		pass
 
+def getMaterialGameName(materialObj):
+	gameName = materialObj.re_mdf_material.gameName if materialObj != None else ""
+	if not gameName:
+		gameName = bpy.context.scene.re_mdf_toolpanel.activeGame
+	return gameName
+
+def getFlagsLayout(flagsGroup):
+	#Flag layout of the MDF version of the material owning flagsGroup
+	return getMDFFlagLayout(gameNameMDFVersionDict.get(getMaterialGameName(flagsGroup.id_data),-1))
+
+ALL_FLAG_NAMES = tuple(dict.fromkeys(field[0] for _,layout in MDF_FLAG_LAYOUTS for field in layout))
+
 def update_FlagsFromInt(self, context):
-	if not self.internal_changingFlagValues: 
+	if not self.internal_changingFlagValues:
 		try:
-			flags.asInt32 = self.flagIntValue
-			flagsB.asInt32 = self.flagIntValueB
+			value = combineMDFFlags(self.flagIntValue,self.flagIntValueB)
+			fieldValues = {field[0]:getMDFFlagField(value,field) for field in getFlagsLayout(self)}
 			self.internal_changingFlagValues = True
-			for field_name, field_type, _ in flags.flagValues._fields_:
-				#print(f"setting {field_name} to {abs(getattr(flags.flagValues, field_name))}")
-				setattr(self,field_name,abs(getattr(flags.flagValues, field_name)))
-			for field_name, field_type, _ in flagsB.flagValues._fields_:
-				#print(f"setting {field_name} to {abs(getattr(flagsB.flagValues, field_name))}")
-				setattr(self,field_name,abs(getattr(flagsB.flagValues, field_name)))
+			for fieldName in ALL_FLAG_NAMES:
+				setattr(self,fieldName,fieldValues.get(fieldName,0))
 			self.internal_changingFlagValues = False
 		except:
 			self.internal_changingFlagValues = False
 def update_IntFromFlags(self, context):
 	if not self.internal_changingFlagValues:
 		try:
-			flags.asInt32 = 0
-			flagsB.asInt32 = 0
-			for field in flags.flagValues._fields_:
-				fieldName = field[0]
-				if fieldName in self:
-					#print(f"setting {fieldName} to {getattr(self,fieldName)}")
-					setattr(flags.flagValues,fieldName,getattr(self,fieldName))
-			for field in flagsB.flagValues._fields_:
-				fieldName = field[0]
-				if fieldName in self:
-					#print(f"setting {fieldName} to {getattr(self,fieldName)}")
-					setattr(flagsB.flagValues,fieldName,getattr(self,fieldName))
-						
+			#Bits without a name in this version are kept
+			value = combineMDFFlags(self.flagIntValue,self.flagIntValueB)
+			for field in getFlagsLayout(self):
+				value = setMDFFlagField(value,field,getattr(self,field[0]))
 			self.internal_changingFlagValues = True
-			self.flagIntValue = flags.asInt32
-			self.flagIntValueB = flagsB.asInt32 
+			self.flagIntValue,self.flagIntValueB = splitMDFFlags(value)
 			self.internal_changingFlagValues = False
 		except:
 			self.internal_changingFlagValues = False
@@ -380,15 +377,15 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		update = update_IntFromFlags
 		)
 	TransparentZPostPassEnable: BoolProperty(
-		name = "TransparentZPostPassEnable*",
-		description="*SF6 (version 31) or newer only, this bit is a part of TessFactor on earlier versions",
+		name = "TransparentZPostPassEnable",
+		description="Version 21 or newer. On older versions this bit is part of TessFactor",
 		update = update_IntFromFlags
 		)
 	TessFactor: IntProperty(
 		name = "TessFactor",
-		description="",
+		description="5 bits (0-31) from version 21, 6 bits (0-63) in version 19, 8 bits (0-255) before",
 		min = 0,
-		max = 31,#5 bits
+		max = 255,
 		update = update_IntFromFlags
 		)
 	PhongFactor: IntProperty(
@@ -482,16 +479,21 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	TransparentPriorityBias: IntProperty(
 		name = "TransparentPriorityBias",
-		description="",
-		min = 0,
-		max = 255,
+		description="Signed, -128 to 127",
+		min = -128,
+		max = 127,
+		update = update_IntFromFlags
+		)
+	RoughTransparentDepth: BoolProperty(
+		name = "RoughTransparentDepth",
+		description="*SF6 (version 31) or newer only",
 		update = update_IntFromFlags
 		)
 	reserved1: IntProperty(
 		name = "reserved1",
 		description="",
 		min = 0,
-		max = 255,
+		max = 127,
 		update = update_IntFromFlags
 		)
 	reserved2: IntProperty(
@@ -702,6 +704,20 @@ class MESH_UL_MDFGPBFDataList(bpy.types.UIList):
 	def invoke(self, context, event):
 		return {'PASS_THROUGH'}
 
+_shaderTypeItemCache = {}#Blender needs the item lists of dynamic enums kept alive
+def getShaderTypeItems(self, context):
+	gameName = getMaterialGameName(self.id_data)
+	stored = self.get("shaderType",0)
+	key = (gameName,stored)
+	items = _shaderTypeItemCache.get(key)
+	if items is None:
+		names = shadingTypeNames(gameName)
+		items = [(str(i),f"{name} ({i})","",i) for i,name in enumerate(names)]
+		if stored >= len(names):
+			items.append((str(stored),f"Unknown ({stored})","",stored))
+		_shaderTypeItemCache[key] = items
+	return items
+
 class MDFMaterialPropertyGroup(bpy.types.PropertyGroup):
 	gameName:StringProperty()
 	
@@ -716,50 +732,8 @@ class MDFMaterialPropertyGroup(bpy.types.PropertyGroup):
 		)
 	shaderType: EnumProperty(
 		name="Material Shader Type",
-		description="Set shader type. Note that these values are from MH Wilds and may display incorrectly on different games",
-		items=[ ("0", "Standard (0)", ""),
-				("1", "Decal (1)", ""),
-				("2", "DecalStencil (2)", ""),
-				("3", "SeparateAlphaDecal (3)", ""),
-				("4", "DecalWithMetallic (4)", ""),
-				("5", "DecalNRMR (5)", ""),
-				("6", "Transparent (6)", ""),
-				("7", "TransparentStencil (7)", ""),
-				("8", "Distortion (8)", ""),
-				("9", "PrimitiveMesh (9)", ""),
-				("10", "PrimitiveSolidMesh (10)", ""),
-				("11", "Water (11)", ""),
-				("12", "SpeedTree (12)", ""),
-				("13", "GUI (13)", ""),
-				("14", "GUIMesh (14)", ""),
-				("15", "GUIMeshTransparent (15)", ""),
-				("16", "ExpensiveTransparent (16)", ""),
-				("17", "Forward (17)", ""),
-				("18", "RenderTarget (18)", ""),
-				("19", "PostProcess (19)", ""),
-				("20", "PrimitiveMaterial (20)", ""),
-				("21", "PrimitiveSolidMaterial (21)", ""),
-				("22", "PrimitiveSolidMaterialExpensive (22)", ""),
-				("23", "SpineMaterial (23)", ""),
-				("24", "VolumetricFog (24)", ""),
-				("25", "ShellFurMaterial (25)", ""),
-				("26", "VolumeDecal (26)", ""),
-				("27", "AlembicMesh (27)", ""),
-				("28", "AlembicMeshForward (28)", ""),
-				("29", "AlembicMeshTransparent (29)", ""),
-				("30", "MarchingCubes (30)", ""),
-				("31", "MarchingCubesForward (31)", ""),
-				("32", "MarchingCubesTransparent (32)", ""),
-				("33", "Strands (33)", ""),
-				("34", "Eyeball (34)", ""),
-				("35", "EyeballPostProcess (35)", ""),
-				("36", "NFXTransparent (36)", ""),
-				("37", "Cloudscape2 (37)", ""),
-				("38", "CloudscapeReserved (38)", ""),
-				("39", "VolumeSolidMaterial (39)", ""),
-				("40", "VolumeDecalMetallic (40)", ""),
-				
-			   ]
+		description="Set shader type. The names follow this material's game",
+		items=getShaderTypeItems,
 		)
 	linkedMaterial: bpy.props.PointerProperty(
         name="Linked Material",

@@ -20,6 +20,7 @@ normalization, the Wilds normal-group byte mapping and game version tables.
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_static_normals_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_imported_key_normals_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_re9_bone_axes_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_flag_layouts_blender.py
 ```
 
 - `test_meshfix_blender.py`: rotated custom normals on import, DD2 secondary
@@ -55,6 +56,10 @@ normalization, the Wilds normal-group byte mapping and game version tables.
   stay coaxial with their parent, physics roots show upright, file matrices
   come back on export also after a rest edit, and new bones either keep their
   Blender rotation or copy the parent's (RE9 export option).
+- `test_mdf_flag_layouts_blender.py`: MDF material flag layouts per version
+  (v10, v13, v19, v21, v31), signed TransparentPriorityBias, flag edits that
+  keep unnamed bits, shading type names per game, and the v51 RE9 entry
+  (flags2 before shaderLODNum, two index lists per shader LOD).
 
 `--factory-startup` keeps your own preferences and add-ons out of the run, and
 nothing is saved. The tests enable the add-on from this folder, so run them

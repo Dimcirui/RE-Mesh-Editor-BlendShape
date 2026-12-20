@@ -198,41 +198,13 @@ class OBJECT_PT_MDFFlagsPanel(Panel):
 		col2.separator()
 		col2.separator(type = "LINE")
 		
-		prop(col2, flags,"BaseTwoSideEnable")
-		prop(col2, flags,"BaseAlphaTestEnable")
-		prop(col2, flags,"ShadowCastDisable")
-		prop(col2, flags,"VertexShaderUsed")
-		prop(col2, flags,"EmissiveUsed")
-		prop(col2, flags,"TessellationEnable")
-		prop(col2, flags,"EnableIgnoreDepth")
-		prop(col2, flags,"AlphaMaskUsed")
-		prop(col2, flags,"ForcedTwoSideEnable")
-		prop(col2, flags,"TwoSideEnable")
-		prop(col2, flags,"TransparentZPostPassEnable")
-		prop(col2, flags,"TessFactor")
-		prop(col2, flags,"PhongFactor")
-		prop(col2, flags,"RoughTransparentEnable")
-		prop(col2, flags,"ForcedAlphaTestEnable")
-		prop(col2, flags,"AlphaTestEnable")
-		prop(col2, flags,"SSSProfileUsed")
-		prop(col2, flags,"EnableStencilPriority")
-		prop(col2, flags,"RequireDualQuaternion")
-		prop(col2, flags,"PixelDepthOffsetUsed")
-		prop(col2, flags,"NoRayTracing")
-		
-		col2.separator()
-		col2.separator(type = "LINE")
-		prop(col2, flags,"TransparentDistortionEnable")
-		prop(col2, flags,"AlphaUsed")
-		prop(col2, flags,"BakeTextureUseSecondaryUV")
-		prop(col2, flags,"ForwardPrepassEnabled")
-		prop(col2, flags,"ForcedAlphaTestEnableShadow")
-		prop(col2, flags,"TessellationZPrepassDisable")
-		prop(col2, flags,"DitheredLodTransitionEnable")
-		prop(col2, flags,"reserved0")
-		prop(col2, flags,"TransparentPriorityBias")
-		prop(col2, flags,"reserved1")
-		prop(col2, flags,"reserved2")
+		#Only the flags this material's MDF version has, in bit order; flagsB fields start after a line
+		from .re_mdf_propertyGroups import getFlagsLayout#Imported here, the property groups import this module indirectly
+		for name,bit,width,signed in getFlagsLayout(flags):
+			if bit == 32:
+				col2.separator()
+				col2.separator(type = "LINE")
+			prop(col2, flags,name)
 		
 
 class OBJECT_PT_MDFMaterialPropertyListPanel(Panel):

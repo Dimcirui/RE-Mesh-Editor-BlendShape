@@ -36,7 +36,6 @@ except Exception as err:
 #Detail maps that use regular normal maps
 legacyDetailMapGames = set(["RE2","RE2RT","RE3","RE3RT","RE7RT","DMC5","PRAG"])
 
-alphaBlendShaderTypes = set([1,2,3,4,5,8,10,12,13])#Decal,DecalWithMetallic,DecalNRMR,Transparent,Distortion,Water,GUI,GUIMeshTransparent,ExpensiveTransparent
 	
 #MMTRs that use the alpha channel of ATOS or ALBA as a mask and not alpha
 #It might be able to be checked in the flags instead as AlphaMaskUsed, but flags are messed up in SF6 onwards and aren't reliable indicators
@@ -244,7 +243,8 @@ baseUVTilingList = set([#Node types that use UV_Tiling property
 
 
 from ..gen_functions import raiseWarning,getBit,wildCardFileSearch
-from .file_re_mdf import readMDF,getMDFVersionToGameName
+from .file_re_mdf import readMDF,getMDFVersionToGameName,MDFFlagView
+from .re_mdf_shading_types import isAlphaBlendShadingType
 from ..tex.blender_re_tex import loadTex
 from .blender_nodes_re_mdf import addImageNode,addTextureNode,addPropertyNode,dynamicColorMixLayerNodeGroup,getBentNormalNodeGroup,getDualUVMappingNodeGroup,getMHWildsSkinMappingNodeGroup,getMHWildsDetailMapNodeGroup,addMHWildsFakeSphereNodes,addMHWildsColorLayerNodes,addMHWildsPanoramaNodes,addMHWildsDetailLayerNodes,addMHWildsFilmNodes,addMHWildsFixedAlphaNodes,mhWildsFilmActive,mhWildsTextureNeeded,addMHWildsBlendNormalNodes,addMHWildsEmissiveNodes,addMHWildsBaseUVNodes,addMHWildsAONodes,addMHWildsSecondaryUVBlendNodes,addMHWildsAlphaAdjustNodes,addMHWildsAlphaCoverageNodes
 from ..ddsconv.directx.texconv import Texconv, unload_texconv
@@ -763,7 +763,8 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 		nullPreviewTextures = []
 		if mdfMaterial != None:
 			rememberMaterialPreview(blenderMaterial,mdfMaterial,mdfVersion,gameName,chunkPath,loadUnusedTextures,loadUnusedProps,useBackfaceCulling,arrangeNodes)
-			hasAlpha = mdfMaterial.flags.flagValues.BaseAlphaTestEnable or mdfMaterial.flags.flagValues.AlphaTestEnable or mdfMaterial.flags.flagValues.AlphaMaskUsed
+			flagView = MDFFlagView(mdfMaterial.flags.asInt32,mdfMaterial.flagsB.asInt32,mdfVersion)
+			hasAlpha = flagView.BaseAlphaTestEnable or flagView.AlphaTestEnable or flagView.AlphaMaskUsed
 			if mdfMaterial.ver32Unkn0 == 1:
 				hasAlpha = True
 			hasVertexColor = False
@@ -928,7 +929,7 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 				"mdfMaterial":mdfMaterial,
 				"chunkPathList":chunkPathList,
 				"mmtrName":os.path.split(mdfMaterial.mmtrPath.lower())[1],
-				"flags":mdfMaterial.flags.flagValues,
+				"flags":flagView,
 				"textureNodeDict":{},
 				"mPropDict":mdfMaterial.getPropertyDict(),
 				"currentPropPos":currentPropPos,
@@ -979,7 +980,7 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 			
 			arrayImageNodeList = []
 			
-			if matInfo["shaderType"] in alphaBlendShaderTypes:
+			if isAlphaBlendShadingType(gameName,matInfo["shaderType"]):
 				matInfo["isAlphaBlend"] = True
 				if bpy.app.version < (4,2,0):
 					blenderMaterial.shadow_method = "NONE"

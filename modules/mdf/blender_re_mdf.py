@@ -116,50 +116,6 @@ boolPropertySet = set([
 	"isMSK4","isNRRO","kyoryu_reverse","sRGB_Overlay","stop_alpha","typeBool","useOPM","use_UVScroll","use_overlay"
 	])#Manually define properties that are bools
 colorPropertySet = set([])#Manually define properties that are colors
-matShaderTypeEnum = {
-	"Standard" : 0x0,
-	"Decal" : 0x1,
-	"DecalWithMetallic" : 0x2,
-	"DecalNRMR" : 0x3,
-	"Transparent" : 0x4,
-	"Distortion" : 0x5,
-	"PrimitiveMesh" : 0x6,
-	"PrimitiveSolidMesh" : 0x7,
-	"Water" : 0x8,
-	"SpeedTree" : 0x9,
-	"GUI" : 0xA,
-	"GUIMesh" : 0xB,
-	"GUIMeshTransparent" : 0xC,
-	"ExpensiveTransparent" : 0xD,
-	"Forward" : 0xE,
-	"RenderTarget" : 0xF,
-	"PostProcess" : 0x10,
-	"PrimitiveMaterial" : 0x11,
-	"PrimitiveSolidMaterial" : 0x12,
-	"SpineMaterial" : 0x13,
-	"Max" : 0x14,
-	0x0 : "Standard",
-	0x1 : "Decal",
-	0x2 : "DecalWithMetallic",
-	0x3 : "DecalNRMR",
-	0x4 : "Transparent",
-	0x5 : "Distortion",
-	0x6 : "PrimitiveMesh",
-	0x7 : "PrimitiveSolidMesh",
-	0x8 : "Water",
-	0x9 : "SpeedTree",
-	0xA : "GUI",
-	0xB : "GUIMesh",
-	0xC : "GUIMeshTransparent",
-	0xD : "ExpensiveTransparent",
-	0xE : "Forward",
-	0xF : "RenderTarget",
-	0x10 : "PostProcess",
-	0x11 : "PrimitiveMaterial",
-	0x12 : "PrimitiveSolidMaterial",
-	0x13 : "SpineMaterial",
-	0x14 : "Max",
-	}
 
 
 def findHeaderObj():
@@ -304,7 +260,7 @@ def importMDFFile(filePath,parentCollection = None):
 		if gameName != -1:
 			materialObj.re_mdf_material.gameName = gameName
 		materialObj.re_mdf_material.materialName = material.materialName
-		materialObj.re_mdf_material.shaderType = str(material.shaderType)
+		materialObj.re_mdf_material["shaderType"] = material.shaderType#Raw value, so types without a name in this game survive
 		materialObj.re_mdf_material.mmtrPath = material.mmtrPath
 		materialObj.re_mdf_material.flags.ver32Unknown = material.ver32Unkn0
 		materialObj.re_mdf_material.flags.ver32Unknown1 = material.ver32Unkn1
@@ -472,7 +428,7 @@ def buildMDF(mdfCollectionName,mdfVersion = None):
 			#Reassign previously unknown values from older mdf imports
 			if mdfVersion >= 31 and materialObj.re_mdf_material.flags.ver32Unknown != -1:
 				materialObj.re_mdf_material.bakeTextureArraySize = int(materialObj.re_mdf_material.shaderType)
-				materialObj.re_mdf_material.shaderType = str(materialObj.re_mdf_material.flags.ver32Unknown)
+				materialObj.re_mdf_material["shaderType"] = materialObj.re_mdf_material.flags.ver32Unknown
 				materialObj.re_mdf_material.flags.ver32Unknown = -1
 				
 				materialObj.re_mdf_material.flags.flagIntValueB =  materialObj.re_mdf_material.flags.ver32Unknown1

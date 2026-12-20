@@ -148,7 +148,7 @@ def readPresetJSON(filepath,targetCollection = None):
 			materialObj.re_mdf_material.gameName = gameName
 		
 		materialObj.re_mdf_material.materialName = materialJSONDict["Material Header"]["Material Name"]
-		materialObj.re_mdf_material.shaderType = materialJSONDict["Material Header"]["Material Shader Type"]
+		materialObj.re_mdf_material["shaderType"] = int(materialJSONDict["Material Header"]["Material Shader Type"])
 		materialObj.re_mdf_material.mmtrPath = materialJSONDict["Material Header"]["Master Material Path"]
 		materialObj.re_mdf_material.flags.ver32Unknown = materialJSONDict["Flags"]["Ver32Unknown"]
 		try:
