@@ -19,6 +19,10 @@ props; survey 2026-10-12):
   the shape's int8 normal, as in Wilds' keep-normals layout;
 - the payload follows the vertex elements, its start in the vertexElementSize
   / unkn1 shorts, bodies back to back, each shape-major.
+
+The compact layout (riseCompact, LOD0 only) splits body 0 into up to three
+targets over disjoint ranges of whole submeshes. A key used by separate ranges
+repeats its name in an extra channel after the original ones.
 """
 
 import numpy as np
@@ -192,6 +196,11 @@ def _disjoint_groups(active, count, stride, allow_alias, name_limit=32767, alias
 
 
 def _compact_body(lod, mapping, keep, name_limit=32767):
+	"""LOD0 body split into disjoint targets, as (body, row iterator, names).
+
+	None when no key moves the mesh; the regular body when submeshes share
+	vertices.
+	"""
 	parts = _lod_submeshes(lod, mapping)
 	if not parts:
 		return None
@@ -243,8 +252,8 @@ def _compact_body(lod, mapping, keep, name_limit=32767):
 		target = mesh_format.BlendTarget()
 		target.subMeshVertexStartIndex = start
 		target.vertCount = end - start
-		# Rise advances channels implicitly. A cumulative name index here
-		# left the second target visually inert despite correct SKS weights.
+		# Rise needs 0 on every target: with a cumulative index the
+		# later targets do not deform.
 		target.blendSSIndex = 0
 		target.blendShapeNum = len(slots)
 		body.blendTargetList.append(target)

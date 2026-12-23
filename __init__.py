@@ -1106,10 +1106,12 @@ class ExportREMesh(Operator, ExportHelper):
 	   description = "Exports blend shapes from mesh if present",
 	   default = True)
 	riseCompact : BoolProperty(
-		name = "Compact Rise targets (experimental)",
+		name = "Compact Shape Key Data",
 		description = (
-			"Split a single LOD into disjoint vertex ranges. Shared keys may get "
-			"extra same-name channels. Use a driver that updates all matching channels"
+			"Leaves out parts of the mesh that a group of shape keys does not move, for a smaller "
+			"file. Applies when one LOD is exported. A shape key that moves separate parts may be "
+			"stored twice under the same name, so whatever drives the shape keys in game must set "
+			"every channel with that name, otherwise only part of the mesh deforms"
 		),
 		default = False)
 	shapeKeyExportMode : EnumProperty(
