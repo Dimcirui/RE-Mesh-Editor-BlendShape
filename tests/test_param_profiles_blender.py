@@ -105,6 +105,17 @@ def main():
 	assert other_master is None or other_master.main is None or other_master.main["id"] != "auto_character_default"
 	print("PASS vanilla RE4 masters match by mmtr path", flush=True)
 
+	# RE4 texture slots come from the shared dictionary, on vanilla and custom masters
+	for matched in (vanilla, re4):
+		assert [c["channel"] for c in matched.texture("AlphaTranslucentOcclusionCavityMap")["channels"]] == ["R", "G", "B", "A"]
+		assert "NRMR" in matched.textureSummary("NormalRoughnessMap") and matched.textureSummary("MaskMap")
+	common = next(p for p in profiles.profilesForGame("RE4") if p["id"] == "re4_common")
+	for item in common["textures"]:
+		for part in [item["label"], item.get("note")] + [c["label"] for c in item.get("channels", [])]:
+			assert part is None or (part["zh"] and part["en"]), item["texture"]
+	assert vanilla.main["id"] == "auto_character_default" and "re4_common" not in [p["id"] for p in vanilla.profiles]
+	print("PASS RE4 texture slots are described", flush=True)
+
 	# names unknown to a game borrow meanings from the other games
 	re9 = profiles.matchProfile("RE9", ["ColorParam", "UnknownParam"])
 	assert re9 is not None and re9.entries("ColorParam") and not re9.entries("UnknownParam")

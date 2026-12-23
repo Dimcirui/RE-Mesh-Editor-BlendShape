@@ -1,0 +1,2926 @@
+{
+ "format": 1,
+ "id": "re4_common",
+ "dictionary": true,
+ "source": "tools/gen_re4_common.py (RE4 master pixel shaders)",
+ "label": {
+  "zh": "生化危机 4 通用贴图槽",
+  "en": "RE4 shared texture slots"
+ },
+ "textures": [
+  {
+   "texture": "BaseDielectricMap",
+   "label": {
+    "zh": "底色与金属遮罩",
+    "en": "Base colour and metal mask"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "底色，乘 BaseColor",
+      "en": "Base colour, times BaseColor"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：1 为非金属，0 为金属，金属度 = Metallic × (1 − A)",
+      "en": "Dielectric weight: 1 is non-metal, 0 is metal, metalness = Metallic × (1 − A)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "NormalRoughnessMap",
+   "label": {
+    "zh": "NRMR：法线、粗糙度",
+    "en": "NRMR: normal, roughness"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "法线 X",
+      "en": "Normal X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线 Y",
+      "en": "Normal Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "会被读取，保持白色",
+      "en": "Read by the shader, keep it white"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "AlphaTranslucentOcclusionCavityMap",
+   "label": {
+    "zh": "ATOC：透明、透光、AO、腔隙",
+    "en": "ATOC: alpha, translucency, AO, cavity"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "透明裁切",
+      "en": "Alpha test"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "透光，乘 Translucency",
+      "en": "Translucency, times Translucency"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "AO",
+      "en": "AO"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "腔隙",
+      "en": "Cavity"
+     }
+    }
+   ],
+   "note": {
+    "zh": "通道由槽决定，不看文件后缀：把 ATOS 贴图绑到这里，A 仍按腔隙读取。",
+    "en": "The slot decides the channels, not the file suffix: an ATOS texture bound here still has its A read as cavity."
+   }
+  },
+  {
+   "texture": "AlphaTranslucentOcclusionSSSMap",
+   "label": {
+    "zh": "ATOS：透明、透光、AO",
+    "en": "ATOS: alpha, translucency, AO"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "透明裁切",
+      "en": "Alpha test"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "透光，乘 Translucency",
+      "en": "Translucency, times Translucency"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "AO",
+      "en": "AO"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "不读取",
+      "en": "Not read"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "AlphaTranslucentOcclusionDirtMaskMap",
+   "label": {
+    "zh": "ATOD：透明、透光、AO、污垢",
+    "en": "ATOD: alpha, translucency, AO, dirt"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "透明裁切",
+      "en": "Alpha test"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "透光，乘 Translucency",
+      "en": "Translucency, times Translucency"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "AO",
+      "en": "AO"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "污垢遮罩，0 为没有污垢",
+      "en": "Dirt mask, 0 is no dirt"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "NormalRoughnessCavityMap",
+   "label": {
+    "zh": "NRRC：粗糙度、法线、腔隙",
+    "en": "NRRC: roughness, normal, cavity"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线（半八面体编码，与 A 一起）",
+      "en": "Normal (hemi-octahedral, with A)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "腔隙",
+      "en": "Cavity"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "法线（与 G 一起）",
+      "en": "Normal (with G)"
+     }
+    }
+   ],
+   "note": {
+    "zh": "普通法线贴图的 RG 不能直接放进 G / A，需要转换成半八面体编码。",
+    "en": "A regular normal map's RG cannot go into G / A as is; convert it to the hemi-octahedral encoding."
+   }
+  },
+  {
+   "texture": "NormalRoughnessTranslucencyMap",
+   "label": {
+    "zh": "NRRT：粗糙度、法线、透光",
+    "en": "NRRT: roughness, normal, translucency"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线（半八面体编码，与 A 一起）",
+      "en": "Normal (hemi-octahedral, with A)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "透光，乘 TLS_Intensity",
+      "en": "Translucency, times TLS_Intensity"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "法线（与 G 一起）",
+      "en": "Normal (with G)"
+     }
+    }
+   ],
+   "note": {
+    "zh": "普通法线贴图的 RG 不能直接放进 G / A，需要转换成半八面体编码。",
+    "en": "A regular normal map's RG cannot go into G / A as is; convert it to the hemi-octahedral encoding."
+   }
+  },
+  {
+   "texture": "BaseAlphaMap",
+   "label": {
+    "zh": "底色与透明度",
+    "en": "Base colour and alpha"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "底色",
+      "en": "Base colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "透明裁切",
+      "en": "Alpha test"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "OcclusionMap",
+   "label": {
+    "zh": "AO 与雨水遮罩",
+    "en": "AO and rain mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "AO",
+      "en": "AO"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "雨水遮罩，Use_OCCGreenChannel_For_RainMask 开启时使用",
+      "en": "Rain mask, used when Use_OCCGreenChannel_For_RainMask is on"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "EmissiveMap",
+   "label": {
+    "zh": "自发光",
+    "en": "Emission"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "发光颜色，乘 EmissiveColor",
+      "en": "Emission colour, times EmissiveColor"
+     }
+    }
+   ],
+   "note": {
+    "zh": "绑黑色贴图时 EmissiveColor 不起作用。",
+    "en": "EmissiveColor has no effect with a black texture."
+   }
+  },
+  {
+   "texture": "MaskMap",
+   "label": {
+    "zh": "细节遮罩",
+    "en": "Detail mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "细节强度，0 时没有细节",
+      "en": "Detail strength, 0 is no detail"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "选择 DetailMap 的层：0 为第一层，1 为 DetailMap_Level 设定的最后一层",
+      "en": "Picks the DetailMap layer: 0 is the first, 1 the last one set by DetailMap_Level"
+     }
+    }
+   ],
+   "note": {
+    "zh": "B 和 A 依母材质而不同：Character_Detail 系的 B 是天鹅绒遮罩，敌人默认材质的 B 是视差颜色遮罩、A 是 AO。皮革材质的 G 和 B 另有用途。",
+    "en": "B and A depend on the master: B is the velvet mask on Character_Detail masters; on the default enemy masters B is the parallax colour mask and A is AO. Leather masters use G and B differently."
+   }
+  },
+  {
+   "texture": "DetailMap",
+   "label": {
+    "zh": "细节贴图数组",
+    "en": "Detail texture array"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "细节法线 X，0.5 为中性",
+      "en": "Detail normal X, 0.5 is neutral"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "细节法线 Y，0.5 为中性",
+      "en": "Detail normal Y, 0.5 is neutral"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "细节腔隙，1 为中性",
+      "en": "Detail cavity, 1 is neutral"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "细节粗糙度，0.5 为中性",
+      "en": "Detail roughness, 0.5 is neutral"
+     }
+    }
+   ],
+   "note": {
+    "zh": "需要贴图数组，由 MaskMap.G 选层，平铺由 DetailMap_Tiling_Offset 控制。",
+    "en": "Needs a texture array; MaskMap.G picks the layer and DetailMap_Tiling_Offset sets the tiling."
+   }
+  },
+  {
+   "texture": "DetailMap_Single",
+   "label": {
+    "zh": "细节贴图（单张）",
+    "en": "Detail texture (single)"
+   },
+   "channels": [
+    {
+     "channel": "B",
+     "label": {
+      "zh": "细节腔隙，1 为中性",
+      "en": "Detail cavity, 1 is neutral"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "HeightMap",
+   "label": {
+    "zh": "视差高度",
+    "en": "Parallax height"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "高度",
+      "en": "Height"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "MicroDetailDetailMap",
+   "label": {
+    "zh": "皮革微细节",
+    "en": "Leather micro detail"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "微细节法线 X，0.5 为中性",
+      "en": "Micro normal X, 0.5 is neutral"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "微细节法线 Y，0.5 为中性",
+      "en": "Micro normal Y, 0.5 is neutral"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "光泽变化，用于 MicroDetailGlossiness",
+      "en": "Gloss variation, used by MicroDetailGlossiness"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "微细节粗糙度，0.5 为中性",
+      "en": "Micro roughness, 0.5 is neutral"
+     }
+    }
+   ],
+   "note": {
+    "zh": "强度由 MaskMap.R 控制。",
+    "en": "MaskMap.R sets the strength."
+   }
+  },
+  {
+   "texture": "WrinkleNormalMap",
+   "label": {
+    "zh": "细小皱纹",
+    "en": "Small wrinkles"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "皱纹法线",
+      "en": "Wrinkle normal"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "皱纹遮罩，按 WrinkleMaskMap_Tiling_Offset 采样",
+      "en": "Wrinkle mask, sampled with WrinkleMaskMap_Tiling_Offset"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "ImperfectDetail_Map",
+   "label": {
+    "zh": "表面瑕疵",
+    "en": "Surface imperfections"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "瑕疵 1 的图案，与 G 混合",
+      "en": "Pattern of imperfection 1, blended with G"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "瑕疵 1 的另一种图案",
+      "en": "Second pattern of imperfection 1"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "瑕疵 2 的图案，按阈值取用",
+      "en": "Pattern of imperfection 2, cut by thresholds"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "瑕疵 2 的图案，按阈值取用",
+      "en": "Pattern of imperfection 2, cut by thresholds"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Stitch_NAM",
+   "label": {
+    "zh": "缝线：法线、AO、遮罩",
+    "en": "Stitches: normal, AO, mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "法线 X",
+      "en": "Normal X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线 Y",
+      "en": "Normal Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "缝线明暗与 AO，影响 Stitch_Color",
+      "en": "Stitch shading and AO, affects Stitch_Color"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "缝线形状，用于透明裁切",
+      "en": "Stitch shape, used for the alpha test"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "PatternMap",
+   "label": {
+    "zh": "图案",
+    "en": "Pattern"
+   },
+   "note": {
+    "zh": "叠加到底色上的图案，由 PatternOn、patternIndex 与 patternColor 控制。",
+    "en": "Pattern laid over the base colour, controlled by PatternOn, patternIndex and patternColor."
+   }
+  },
+  {
+   "texture": "BaseShiftMap",
+   "label": {
+    "zh": "头发底色与高光偏移",
+    "en": "Hair colour and highlight shift"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "底色，乘 BaseColor",
+      "en": "Base colour, times BaseColor"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "高光偏移，0.5 为不偏移",
+      "en": "Highlight shift, 0.5 is no shift"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "SecondaryAlbedoMap",
+   "label": {
+    "zh": "头发第二底色",
+    "en": "Second hair colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色，乘底色",
+      "en": "Colour, multiplies the base colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "次高光粗糙度遮罩，UseAlphaAsRoughnessMask 开启时使用",
+      "en": "Roughness mask of the second highlight, used when UseAlphaAsRoughnessMask is on"
+     }
+    }
+   ],
+   "note": {
+    "zh": "Enable_SecondaryAlbedoMap 开启时才使用。",
+    "en": "Used only when Enable_SecondaryAlbedoMap is on."
+   }
+  },
+  {
+   "texture": "RimLight_FakeNormalMap",
+   "label": {
+    "zh": "头发边缘光法线",
+    "en": "Hair rim light normal"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "只用于边缘光的法线",
+      "en": "Normal used only by the rim light"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "HightMap",
+   "label": {
+    "zh": "眼球视差高度",
+    "en": "Eye parallax height"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "高度，配合 Depth 与 LayerNum",
+      "en": "Height, used with Depth and LayerNum"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "FakeSphereMap",
+   "label": {
+    "zh": "假反射",
+    "en": "Fake reflection"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "反射颜色",
+      "en": "Reflection colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "FakeSphere_UseAlpha 开启时使用",
+      "en": "Used when FakeSphere_UseAlpha is on"
+     }
+    }
+   ],
+   "note": {
+    "zh": "球面贴图，按法线方向取色，不沿网格 UV。绑黑色贴图时没有假反射。",
+    "en": "Sphere map read by the normal direction, not the mesh UVs. A black texture gives no fake reflection."
+   }
+  },
+  {
+   "texture": "WrinkleDiffuseMap1",
+   "label": {
+    "zh": "表情皱纹底色 1",
+    "en": "Expression wrinkle colour 1"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "WrinkleDiffuseMap2",
+   "label": {
+    "zh": "表情皱纹底色 2",
+    "en": "Expression wrinkle colour 2"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "WrinkleNormalMap1",
+   "label": {
+    "zh": "表情皱纹法线 1",
+    "en": "Expression wrinkle normal 1"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "法线 X",
+      "en": "Normal X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线 Y",
+      "en": "Normal Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "会被读取，保持白色",
+      "en": "Read by the shader, keep it white"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "WrinkleNormalMap2",
+   "label": {
+    "zh": "表情皱纹法线 2",
+    "en": "Expression wrinkle normal 2"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "法线 X",
+      "en": "Normal X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线 Y",
+      "en": "Normal Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "会被读取，保持白色",
+      "en": "Read by the shader, keep it white"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "ArrayWrinkleMaskMap",
+   "label": {
+    "zh": "表情皱纹区域数组",
+    "en": "Expression wrinkle areas (array)"
+   },
+   "note": {
+    "zh": "每个通道是一块区域，依次对应参数 Weight1、Weight2……，由表情驱动。",
+    "en": "Each channel is one area, matching Weight1, Weight2 and so on, driven by the facial animation."
+   }
+  },
+  {
+   "texture": "BlendAlbedoMap",
+   "label": {
+    "zh": "混合底色",
+    "en": "Blended base colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "BlendAlbedoMaskMap",
+   "label": {
+    "zh": "混合底色的遮罩",
+    "en": "Mask of the blended base colour"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "混合区域，用于 BlendAlbedo_BlendRate",
+      "en": "Blend area, used by BlendAlbedo_BlendRate"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "FakeGlassMap",
+   "label": {
+    "zh": "假玻璃反射",
+    "en": "Fake glass reflection"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "反射颜色，与底色混合",
+      "en": "Reflection colour, mixed with the base colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "增加不透明度",
+      "en": "Adds opacity"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "OilFilmMaskMap",
+   "label": {
+    "zh": "油膜遮罩",
+    "en": "Oil film mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "油膜强度",
+      "en": "Oil film strength"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "油膜强度",
+      "en": "Oil film strength"
+     }
+    }
+   ],
+   "note": {
+    "zh": "R 与 G 相乘，任一为 0 时没有油膜。",
+    "en": "R and G are multiplied; no oil film where either is 0."
+   }
+  },
+  {
+   "texture": "Rec_Rain_WetMask",
+   "label": {
+    "zh": "淋湿遮罩",
+    "en": "Wetness mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "可淋湿的区域，0 时 Rec_Rain_WetRate 无效",
+      "en": "Areas that can get wet, Rec_Rain_WetRate has no effect at 0"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Rec_Rain_WaterRiple",
+   "label": {
+    "zh": "雨水涟漪",
+    "en": "Rain ripples"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "法线 X",
+      "en": "Normal X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线 Y",
+      "en": "Normal Y"
+     }
+    }
+   ],
+   "note": {
+    "zh": "贴图数组，各材质共用，保持原版路径。",
+    "en": "Texture array shared by all materials; keep the vanilla path."
+   }
+  },
+  {
+   "texture": "RainRipples_Map",
+   "label": {
+    "zh": "雨水涟漪",
+    "en": "Rain ripples"
+   },
+   "note": {
+    "zh": "贴图数组，各材质共用，保持原版路径。",
+    "en": "Texture array shared by all materials; keep the vanilla path."
+   }
+  },
+  {
+   "texture": "AreaMap",
+   "label": {
+    "zh": "雨水涟漪区域",
+    "en": "Rain ripple area"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "出现涟漪的区域",
+      "en": "Where the ripples appear"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "RainStreakMaskMap",
+   "label": {
+    "zh": "雨水流痕",
+    "en": "Rain streaks"
+   },
+   "channels": [
+    {
+     "channel": "B",
+     "label": {
+      "zh": "流痕区域，0 时 RainStreak_Intensity 无效",
+      "en": "Streak area, RainStreak_Intensity has no effect at 0"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "RainDropsMaskMap",
+   "label": {
+    "zh": "雨滴",
+    "en": "Rain drops"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "雨滴区域，0 时 RainDrops_Intensity 无效",
+      "en": "Drop area, RainDrops_Intensity has no effect at 0"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "RecordSys_rtt",
+   "label": {
+    "zh": "血迹与伤痕记录",
+    "en": "Blood and injury record"
+   },
+   "note": {
+    "zh": "由游戏在运行时写入或控制，保持原版路径。",
+    "en": "Written or controlled by the game at runtime; keep the vanilla path."
+   }
+  },
+  {
+   "texture": "RecordSys_Fix",
+   "label": {
+    "zh": "固定的血迹与伤痕",
+    "en": "Fixed blood and injuries"
+   },
+   "note": {
+    "zh": "通道含义与 RecordSys_rtt 相同，用贴图预先画出血迹和伤痕。黑色为没有。",
+    "en": "Same channels as RecordSys_rtt, for blood and injuries painted in advance. Black is none."
+   }
+  },
+  {
+   "texture": "RecordSys_Protect",
+   "label": {
+    "zh": "血迹与伤痕保护",
+    "en": "Blood and injury protection"
+   },
+   "note": {
+    "zh": "对应通道为 1 的区域不出现血迹和伤痕，全黑为不保护。",
+    "en": "No blood or injuries where the matching channel is 1; all black protects nothing."
+   }
+  },
+  {
+   "texture": "RecordSys_FACEMASK",
+   "label": {
+    "zh": "脸部血迹与伤痕区域",
+    "en": "Face blood and injury area"
+   },
+   "note": {
+    "zh": "对应通道为 0 的区域不出现血迹和伤痕。",
+    "en": "No blood or injuries where the matching channel is 0."
+   }
+  },
+  {
+   "texture": "BloodFlow_rtt",
+   "label": {
+    "zh": "流血",
+    "en": "Blood flow"
+   },
+   "note": {
+    "zh": "由游戏在运行时写入或控制，保持原版路径。",
+    "en": "Written or controlled by the game at runtime; keep the vanilla path."
+   }
+  },
+  {
+   "texture": "BloodFlow_uv",
+   "label": {
+    "zh": "流血的 UV",
+    "en": "Blood flow UVs"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "U",
+      "en": "U"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "V",
+      "en": "V"
+     }
+    }
+   ],
+   "note": {
+    "zh": "由游戏在运行时写入或控制，保持原版路径。",
+    "en": "Written or controlled by the game at runtime; keep the vanilla path."
+   }
+  },
+  {
+   "texture": "BloodMask",
+   "label": {
+    "zh": "血迹遮罩",
+    "en": "Blood mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "强度由 BloodMask_Rate_0 控制",
+      "en": "Amount set by BloodMask_Rate_0"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "强度由 BloodMask_Rate_1 控制",
+      "en": "Amount set by BloodMask_Rate_1"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "强度由 BloodMask_Rate_2 控制",
+      "en": "Amount set by BloodMask_Rate_2"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "强度由 BloodMask_Rate_3 控制",
+      "en": "Amount set by BloodMask_Rate_3"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "DirtMask_Atex",
+   "label": {
+    "zh": "血迹与污渍遮罩数组",
+    "en": "Blood and stain masks (array)"
+   },
+   "note": {
+    "zh": "由 BloodMask_Index、StainMask_Index 选层，BloodMask_Channel、StainMask_Channel 选通道。",
+    "en": "BloodMask_Index and StainMask_Index pick the layer, BloodMask_Channel and StainMask_Channel the channel."
+   }
+  },
+  {
+   "texture": "Injury_Map_ALBA",
+   "label": {
+    "zh": "伤口颜色",
+    "en": "Wound colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "伤口遮罩",
+      "en": "Wound mask"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Injury_Map_NRM",
+   "label": {
+    "zh": "伤口法线",
+    "en": "Wound normal"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "法线",
+      "en": "Normal"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "ScarDetail_Color",
+   "label": {
+    "zh": "布料破损颜色",
+    "en": "Cloth tear colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    }
+   ],
+   "note": {
+    "zh": "ScarDetail_ON 开启时使用。",
+    "en": "Used when ScarDetail_ON is on."
+   }
+  },
+  {
+   "texture": "ScarDetail_Normal",
+   "label": {
+    "zh": "布料破损法线",
+    "en": "Cloth tear normal"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "法线",
+      "en": "Normal"
+     }
+    }
+   ],
+   "note": {
+    "zh": "ScarDetail_ON 开启时使用。",
+    "en": "Used when ScarDetail_ON is on."
+   }
+  },
+  {
+   "texture": "Stain_Cloth_Map_MSK4",
+   "label": {
+    "zh": "布料污渍",
+    "en": "Cloth stains"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "污渍图案，平铺由 Stain_uvScale 控制",
+      "en": "Stain pattern, tiled by Stain_uvScale"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "clothDamagemaskMap",
+   "label": {
+    "zh": "布料损伤遮罩",
+    "en": "Cloth damage mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "用于透明裁切，做出破洞",
+      "en": "Used for the alpha test, cuts holes"
+     }
+    }
+   ],
+   "note": {
+    "zh": "use_DamagemaskON 开启时使用。",
+    "en": "Used when use_DamagemaskON is on."
+   }
+  },
+  {
+   "texture": "clothDamageMap",
+   "label": {
+    "zh": "布料破损形状",
+    "en": "Cloth damage shape"
+   },
+   "note": {
+    "zh": "用于透明裁切，做出破洞。",
+    "en": "Used for the alpha test, cuts holes."
+   }
+  },
+  {
+   "texture": "AlphaMask_ClothBreak_L",
+   "label": {
+    "zh": "左侧布料破损",
+    "en": "Left cloth break"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "用于透明裁切",
+      "en": "Used for the alpha test"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "AlphaMask_ClothBreak_R",
+   "label": {
+    "zh": "右侧布料破损",
+    "en": "Right cloth break"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "用于透明裁切",
+      "en": "Used for the alpha test"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Death_NRMR",
+   "label": {
+    "zh": "尸体表面法线",
+    "en": "Corpse surface normal"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "法线 X",
+      "en": "Normal X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线 Y",
+      "en": "Normal Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "会被读取，保持白色",
+      "en": "Read by the shader, keep it white"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    }
+   ],
+   "note": {
+    "zh": "死亡后显示，由 Death_Rate 控制。",
+    "en": "Shown after death, controlled by Death_Rate."
+   }
+  },
+  {
+   "texture": "BloodTexture",
+   "label": {
+    "zh": "附着的血",
+    "en": "Blood layer"
+   },
+   "channels": [
+    {
+     "channel": "A",
+     "label": {
+      "zh": "血的区域，0 时 Blood_* 参数无效",
+      "en": "Blood area, the Blood_* parameters have no effect at 0"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Heat_Mask",
+   "label": {
+    "zh": "发热遮罩",
+    "en": "Heat mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "发热区域，0 时 Heat_* 参数无效",
+      "en": "Heat area, the Heat_* parameters have no effect at 0"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "SootNoise_Map",
+   "label": {
+    "zh": "烟熏噪声",
+    "en": "Soot noise"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "烟熏损伤的图案",
+      "en": "Pattern of the soot damage"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Wind_MaskMap",
+   "label": {
+    "zh": "风的遮罩",
+    "en": "Wind mask"
+   },
+   "note": {
+    "zh": "在顶点着色器中使用，决定哪些部位随风摆动。",
+    "en": "Used by the vertex shader; sets which parts move in the wind."
+   }
+  },
+  {
+   "texture": "Noise3D",
+   "label": {
+    "zh": "风的噪声",
+    "en": "Wind noise"
+   },
+   "note": {
+    "zh": "各材质共用的体积贴图，保持原版路径。",
+    "en": "Volume texture shared by all materials; keep the vanilla path."
+   }
+  },
+  {
+   "texture": "DisplacementMap",
+   "label": {
+    "zh": "顶点位移",
+    "en": "Vertex displacement"
+   },
+   "note": {
+    "zh": "在顶点着色器中使用。",
+    "en": "Used by the vertex shader."
+   }
+  },
+  {
+   "texture": "BeatMaskMap",
+   "label": {
+    "zh": "脉动遮罩",
+    "en": "Pulse mask"
+   },
+   "note": {
+    "zh": "在顶点着色器中使用，配合 BeatAnim_* 参数。",
+    "en": "Used by the vertex shader with the BeatAnim_* parameters."
+   }
+  },
+  {
+   "texture": "DentMap",
+   "label": {
+    "zh": "凹陷",
+    "en": "Dents"
+   },
+   "note": {
+    "zh": "在顶点着色器中使用，配合 DentRate。",
+    "en": "Used by the vertex shader with DentRate."
+   }
+  },
+  {
+   "texture": "Worm_BaseAlphaMap",
+   "label": {
+    "zh": "蠕虫颜色",
+    "en": "Worm colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    }
+   ],
+   "note": {
+    "zh": "UseWorm 开启时使用。",
+    "en": "Used when UseWorm is on."
+   }
+  },
+  {
+   "texture": "Worm_NormalMap",
+   "label": {
+    "zh": "蠕虫法线",
+    "en": "Worm normal"
+   },
+   "note": {
+    "zh": "UseWorm 开启时使用。",
+    "en": "Used when UseWorm is on."
+   }
+  },
+  {
+   "texture": "MosquitoColorMap",
+   "label": {
+    "zh": "蚊虫颜色",
+    "en": "Mosquito colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色，乘 Mosquito_Color",
+      "en": "Colour, times Mosquito_Color"
+     }
+    }
+   ],
+   "note": {
+    "zh": "Mosquito_Enable 开启时使用。",
+    "en": "Used when Mosquito_Enable is on."
+   }
+  },
+  {
+   "texture": "Foam_Map",
+   "label": {
+    "zh": "泡沫",
+    "en": "Foam"
+   },
+   "channels": [
+    {
+     "channel": "A",
+     "label": {
+      "zh": "泡沫的分布，0 时 Foam_* 参数大多无效",
+      "en": "Foam layout, most Foam_* parameters have no effect at 0"
+     }
+    }
+   ],
+   "note": {
+    "zh": "Foam_ON 开启时使用。",
+    "en": "Used when Foam_ON is on."
+   }
+  },
+  {
+   "texture": "Foam_Mask_Map",
+   "label": {
+    "zh": "泡沫遮罩",
+    "en": "Foam mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "出现泡沫的区域",
+      "en": "Where foam appears"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Parallax_AlbedoMap",
+   "label": {
+    "zh": "视差颜色",
+    "en": "Parallax colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色，乘 Parallax_Color",
+      "en": "Colour, times Parallax_Color"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Camouflage_ALBD_Array",
+   "label": {
+    "zh": "拟态颜色数组",
+    "en": "Camouflage colour (array)"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重",
+      "en": "Dielectric weight"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Camouflage_NormalRoughnessMap",
+   "label": {
+    "zh": "拟态法线",
+    "en": "Camouflage normal"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "法线 X",
+      "en": "Normal X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线 Y",
+      "en": "Normal Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "会被读取，保持白色",
+      "en": "Read by the shader, keep it white"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Frost_Mask",
+   "label": {
+    "zh": "结霜遮罩",
+    "en": "Frost mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "结霜的区域",
+      "en": "Frost area"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "TexBlend_BaseDielectricMap",
+   "label": {
+    "zh": "混合层底色",
+    "en": "Blend layer base colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "底色",
+      "en": "Base colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：1 为非金属，0 为金属，金属度 = Metallic × (1 − A)",
+      "en": "Dielectric weight: 1 is non-metal, 0 is metal, metalness = Metallic × (1 − A)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "TexBlend_NormalRoughnessMap",
+   "label": {
+    "zh": "混合层法线",
+    "en": "Blend layer normal"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "法线 X",
+      "en": "Normal X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线 Y",
+      "en": "Normal Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "会被读取，保持白色",
+      "en": "Read by the shader, keep it white"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "TexBlend_MaskMap",
+   "label": {
+    "zh": "混合层遮罩",
+    "en": "Blend layer mask"
+   },
+   "note": {
+    "zh": "混合程度由 TexBlend_Weight 控制。",
+    "en": "TexBlend_Weight sets the amount."
+   }
+  },
+  {
+   "texture": "TexBlend2_BaseDielectricMap",
+   "label": {
+    "zh": "混合层 2 底色",
+    "en": "Blend layer 2 base colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "底色",
+      "en": "Base colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：1 为非金属，0 为金属，金属度 = Metallic × (1 − A)",
+      "en": "Dielectric weight: 1 is non-metal, 0 is metal, metalness = Metallic × (1 − A)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "TexBlend_NormalRoughnessMap_1",
+   "label": {
+    "zh": "混合层 2 法线",
+    "en": "Blend layer 2 normal"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "法线 X",
+      "en": "Normal X"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线 Y",
+      "en": "Normal Y"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "会被读取，保持白色",
+      "en": "Read by the shader, keep it white"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "TexBlend2_MaskMap",
+   "label": {
+    "zh": "混合层 2 遮罩",
+    "en": "Blend layer 2 mask"
+   },
+   "note": {
+    "zh": "混合程度由 TexBlend2_Weight 控制。",
+    "en": "TexBlend2_Weight sets the amount."
+   }
+  },
+  {
+   "texture": "Fur_NormalAlhaMap",
+   "label": {
+    "zh": "短毛法线与透明",
+    "en": "Short fur normal and alpha"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "法线",
+      "en": "Normal"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "毛丝的透明裁切",
+      "en": "Alpha test of the strands"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "FakeCubeMap",
+   "label": {
+    "zh": "假环境反射",
+    "en": "Fake environment reflection"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "RefractMap",
+   "label": {
+    "zh": "折射法线",
+    "en": "Refraction normal"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "折射用的法线",
+      "en": "Normal used for refraction"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LayerMaskOcclusionMap",
+   "label": {
+    "zh": "LYMO：层遮罩、AO",
+    "en": "LYMO: layer masks, AO"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "层遮罩",
+      "en": "Layer mask"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "层遮罩",
+      "en": "Layer mask"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "层遮罩",
+      "en": "Layer mask"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "AO",
+      "en": "AO"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "BaseDielectricMapBase",
+   "label": {
+    "zh": "底层底色",
+    "en": "Bottom layer base colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "底色，乘 BaseColor",
+      "en": "Base colour, times BaseColor"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：1 为非金属，0 为金属，金属度 = Metallic × (1 − A)",
+      "en": "Dielectric weight: 1 is non-metal, 0 is metal, metalness = Metallic × (1 − A)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "BaseDielectricMap1",
+   "label": {
+    "zh": "第 1 层底色",
+    "en": "Layer 1 base colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "底色，乘 BaseColor1",
+      "en": "Base colour, times BaseColor1"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：1 为非金属，0 为金属，金属度 = Metallic × (1 − A)",
+      "en": "Dielectric weight: 1 is non-metal, 0 is metal, metalness = Metallic × (1 − A)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "BaseDielectricMap2",
+   "label": {
+    "zh": "第 2 层底色",
+    "en": "Layer 2 base colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "底色，乘 BaseColor2",
+      "en": "Base colour, times BaseColor2"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "介电权重：1 为非金属，0 为金属，金属度 = Metallic × (1 − A)",
+      "en": "Dielectric weight: 1 is non-metal, 0 is metal, metalness = Metallic × (1 − A)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "NormalRoughnessCavityMapBase",
+   "label": {
+    "zh": "底层粗糙度与法线",
+    "en": "Bottom layer roughness and normal"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线（半八面体编码，与 A 一起）",
+      "en": "Normal (hemi-octahedral, with A)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "腔隙",
+      "en": "Cavity"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "法线（与 G 一起）",
+      "en": "Normal (with G)"
+     }
+    }
+   ],
+   "note": {
+    "zh": "普通法线贴图的 RG 不能直接放进 G / A，需要转换成半八面体编码。",
+    "en": "A regular normal map's RG cannot go into G / A as is; convert it to the hemi-octahedral encoding."
+   }
+  },
+  {
+   "texture": "NormalRoughnessCavityMap1",
+   "label": {
+    "zh": "第 1 层粗糙度与法线",
+    "en": "Layer 1 roughness and normal"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线（半八面体编码，与 A 一起）",
+      "en": "Normal (hemi-octahedral, with A)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "腔隙",
+      "en": "Cavity"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "法线（与 G 一起）",
+      "en": "Normal (with G)"
+     }
+    }
+   ],
+   "note": {
+    "zh": "普通法线贴图的 RG 不能直接放进 G / A，需要转换成半八面体编码。",
+    "en": "A regular normal map's RG cannot go into G / A as is; convert it to the hemi-octahedral encoding."
+   }
+  },
+  {
+   "texture": "NormalRoughnessCavityMap2",
+   "label": {
+    "zh": "第 2 层粗糙度与法线",
+    "en": "Layer 2 roughness and normal"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "粗糙度",
+      "en": "Roughness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "法线（半八面体编码，与 A 一起）",
+      "en": "Normal (hemi-octahedral, with A)"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "腔隙",
+      "en": "Cavity"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "法线（与 G 一起）",
+      "en": "Normal (with G)"
+     }
+    }
+   ],
+   "note": {
+    "zh": "普通法线贴图的 RG 不能直接放进 G / A，需要转换成半八面体编码。",
+    "en": "A regular normal map's RG cannot go into G / A as is; convert it to the hemi-octahedral encoding."
+   }
+  },
+  {
+   "texture": "DirtWearMap",
+   "label": {
+    "zh": "污垢与磨损",
+    "en": "Dirt and wear"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "污垢与磨损的图案",
+      "en": "Pattern of dirt and wear"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "WearMap",
+   "label": {
+    "zh": "磨损",
+    "en": "Wear"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "磨损的图案",
+      "en": "Pattern of the wear"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Dissolve_Map",
+   "label": {
+    "zh": "溶解顺序",
+    "en": "Dissolve order"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "溶解的先后，与 Dissolve_Rate 比较",
+      "en": "Order of dissolving, compared with Dissolve_Rate"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "Dissolve_NoiseMap",
+   "label": {
+    "zh": "溶解噪声",
+    "en": "Dissolve noise"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "各小块溶解时间的随机偏移",
+      "en": "Random time offset of each cell"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "小块的轮廓",
+      "en": "Cell outlines"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Main2nd",
+   "label": {
+    "zh": "第 2 层主色",
+    "en": "Main colour 2nd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "图层透明度",
+      "en": "Layer opacity"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Main2ndTex",
+   "label": {
+    "zh": "第 2 层主色",
+    "en": "Main colour 2nd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "图层透明度",
+      "en": "Layer opacity"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Main3rd",
+   "label": {
+    "zh": "第 3 层主色",
+    "en": "Main colour 3rd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "图层透明度",
+      "en": "Layer opacity"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Main3rdTex",
+   "label": {
+    "zh": "第 3 层主色",
+    "en": "Main colour 3rd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "图层透明度",
+      "en": "Layer opacity"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Shadow1st",
+   "label": {
+    "zh": "第 1 影颜色",
+    "en": "Shadow colour 1st"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "影子颜色",
+      "en": "Shadow colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "使用这张贴图的比例，0 时用底色",
+      "en": "How much of this texture is used, 0 uses the base colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Shadow1stTex",
+   "label": {
+    "zh": "第 1 影颜色",
+    "en": "Shadow colour 1st"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "影子颜色",
+      "en": "Shadow colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "使用这张贴图的比例，0 时用底色",
+      "en": "How much of this texture is used, 0 uses the base colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Shadow2nd",
+   "label": {
+    "zh": "第 2 影颜色",
+    "en": "Shadow colour 2nd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "影子颜色",
+      "en": "Shadow colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "使用这张贴图的比例，0 时用底色",
+      "en": "How much of this texture is used, 0 uses the base colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Shadow2ndTex",
+   "label": {
+    "zh": "第 2 影颜色",
+    "en": "Shadow colour 2nd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "影子颜色",
+      "en": "Shadow colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "使用这张贴图的比例，0 时用底色",
+      "en": "How much of this texture is used, 0 uses the base colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Shadow3rd",
+   "label": {
+    "zh": "第 3 影颜色",
+    "en": "Shadow colour 3rd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "影子颜色",
+      "en": "Shadow colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "使用这张贴图的比例，0 时用底色",
+      "en": "How much of this texture is used, 0 uses the base colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Shadow3rdTex",
+   "label": {
+    "zh": "第 3 影颜色",
+    "en": "Shadow colour 3rd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "影子颜色",
+      "en": "Shadow colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "使用这张贴图的比例，0 时用底色",
+      "en": "How much of this texture is used, 0 uses the base colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_MatCapMap",
+   "label": {
+    "zh": "MatCap",
+    "en": "MatCap"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "透明度",
+      "en": "Opacity"
+     }
+    }
+   ],
+   "note": {
+    "zh": "按 MatCap UV 采样，不沿网格 UV。",
+    "en": "Sampled with MatCap UVs, not the mesh UVs."
+   }
+  },
+  {
+   "texture": "LIL_MatCapTex",
+   "label": {
+    "zh": "MatCap",
+    "en": "MatCap"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "透明度",
+      "en": "Opacity"
+     }
+    }
+   ],
+   "note": {
+    "zh": "按 MatCap UV 采样，不沿网格 UV。",
+    "en": "Sampled with MatCap UVs, not the mesh UVs."
+   }
+  },
+  {
+   "texture": "LIL_MatCap2nd",
+   "label": {
+    "zh": "第 2 层 MatCap",
+    "en": "MatCap 2nd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "透明度",
+      "en": "Opacity"
+     }
+    }
+   ],
+   "note": {
+    "zh": "按 MatCap UV 采样，不沿网格 UV。",
+    "en": "Sampled with MatCap UVs, not the mesh UVs."
+   }
+  },
+  {
+   "texture": "LIL_MatCap2ndTex",
+   "label": {
+    "zh": "第 2 层 MatCap",
+    "en": "MatCap 2nd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "透明度",
+      "en": "Opacity"
+     }
+    }
+   ],
+   "note": {
+    "zh": "按 MatCap UV 采样，不沿网格 UV。",
+    "en": "Sampled with MatCap UVs, not the mesh UVs."
+   }
+  },
+  {
+   "texture": "LIL_GlitterColorMap",
+   "label": {
+    "zh": "闪粉颜色",
+    "en": "Glitter colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "透明度",
+      "en": "Opacity"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_GlitterColorTex",
+   "label": {
+    "zh": "闪粉颜色",
+    "en": "Glitter colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "颜色",
+      "en": "Colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "透明度",
+      "en": "Opacity"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_ReflectionColorMap",
+   "label": {
+    "zh": "高光颜色",
+    "en": "Reflection colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "高光颜色",
+      "en": "Highlight colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "透明度",
+      "en": "Opacity"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_ReflectionColorTex",
+   "label": {
+    "zh": "高光颜色",
+    "en": "Reflection colour"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "高光颜色",
+      "en": "Highlight colour"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "透明度",
+      "en": "Opacity"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Bump2ndMap",
+   "label": {
+    "zh": "第 2 层法线",
+    "en": "Normal map 2nd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "法线（DirectX 格式）",
+      "en": "Normal (DirectX format)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Bump2ndTex",
+   "label": {
+    "zh": "第 2 层法线",
+    "en": "Normal map 2nd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "法线（DirectX 格式）",
+      "en": "Normal (DirectX format)"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_EmissiveMap",
+   "label": {
+    "zh": "自发光",
+    "en": "Emission"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "发光颜色",
+      "en": "Emission colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_EmissionTex",
+   "label": {
+    "zh": "自发光",
+    "en": "Emission"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "发光颜色",
+      "en": "Emission colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_EmissionMaskMap",
+   "label": {
+    "zh": "自发光遮罩",
+    "en": "Emission mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "遮罩",
+      "en": "Mask"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Emission2ndMap",
+   "label": {
+    "zh": "第 2 层自发光",
+    "en": "Emission 2nd"
+   },
+   "channels": [
+    {
+     "channel": "RGB",
+     "label": {
+      "zh": "发光颜色",
+      "en": "Emission colour"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Emission2ndMaskMap",
+   "label": {
+    "zh": "第 2 层自发光遮罩",
+    "en": "Emission 2nd mask"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "遮罩",
+      "en": "Mask"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_MaskMap",
+   "label": {
+    "zh": "lilToon 遮罩 1",
+    "en": "lilToon masks 1"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "边缘光",
+      "en": "Rim light"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "MatCap",
+      "en": "MatCap"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "逆光",
+      "en": "Backlight"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "影子模糊",
+      "en": "Shadow blur"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Mask2Map",
+   "label": {
+    "zh": "lilToon 遮罩 2",
+    "en": "lilToon masks 2"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "第 2 层主色",
+      "en": "Main colour 2nd"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "第 1 影边界",
+      "en": "Shadow 1st border"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "第 2 影边界",
+      "en": "Shadow 2nd border"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "影子强度",
+      "en": "Shadow strength"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Mask3Map",
+   "label": {
+    "zh": "lilToon 遮罩 3",
+    "en": "lilToon masks 3"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "第 2 层 MatCap",
+      "en": "MatCap 2nd"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "第 3 层主色",
+      "en": "Main colour 3rd"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "边缘阴影",
+      "en": "Rim shade"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "第 3 影边界",
+      "en": "Shadow 3rd border"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_Mask4Map",
+   "label": {
+    "zh": "lilToon 遮罩 4",
+    "en": "lilToon masks 4"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "光滑度",
+      "en": "Smoothness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "金属度",
+      "en": "Metallic"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "第 2 层法线强度",
+      "en": "Normal map 2nd strength"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_MaskShadow",
+   "label": {
+    "zh": "影子遮罩",
+    "en": "Shadow masks"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "第 1 影边界",
+      "en": "Shadow 1st border"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "第 2 影边界",
+      "en": "Shadow 2nd border"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "第 3 影边界",
+      "en": "Shadow 3rd border"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "影子强度",
+      "en": "Shadow strength"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_MaskLayer",
+   "label": {
+    "zh": "图层遮罩",
+    "en": "Layer masks"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "第 2 层主色",
+      "en": "Main colour 2nd"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "第 3 层主色",
+      "en": "Main colour 3rd"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "MatCap",
+      "en": "MatCap"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "第 2 层 MatCap",
+      "en": "MatCap 2nd"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_MaskRim",
+   "label": {
+    "zh": "边缘光遮罩",
+    "en": "Rim masks"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "边缘光",
+      "en": "Rim light"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "边缘阴影",
+      "en": "Rim shade"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "逆光",
+      "en": "Backlight"
+     }
+    },
+    {
+     "channel": "A",
+     "label": {
+      "zh": "影子模糊",
+      "en": "Shadow blur"
+     }
+    }
+   ]
+  },
+  {
+   "texture": "LIL_MaskSurface",
+   "label": {
+    "zh": "表面遮罩",
+    "en": "Surface masks"
+   },
+   "channels": [
+    {
+     "channel": "R",
+     "label": {
+      "zh": "光滑度",
+      "en": "Smoothness"
+     }
+    },
+    {
+     "channel": "G",
+     "label": {
+      "zh": "金属度",
+      "en": "Metallic"
+     }
+    },
+    {
+     "channel": "B",
+     "label": {
+      "zh": "第 2 层法线强度",
+      "en": "Normal map 2nd strength"
+     }
+    }
+   ]
+  }
+ ]
+}
