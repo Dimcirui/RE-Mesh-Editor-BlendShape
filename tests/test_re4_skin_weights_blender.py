@@ -18,6 +18,7 @@ import types
 
 import addon_utils
 import bpy
+import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
 MODULE = REPO.name
@@ -32,7 +33,48 @@ def check(name, condition, detail=""):
 	print(("PASS " if condition else "FAIL ") + name + ((" :: " + str(detail)) if detail else ""), flush=True)
 
 
-def shader(indexCount, weightCount):
+def bitcode(constants):
+	"""A minimal LLVM module whose constants block holds these integers."""
+	bits = []
+
+	def fixed(value, width):
+		bits.extend((value >> i) & 1 for i in range(width))
+
+	def vbr(value, width):
+		high = 1 << (width - 1)
+		while value >= high:
+			fixed(value & (high - 1) | high, width)
+			value >>= width - 1
+		fixed(value, width)
+
+	def align():
+		bits.extend([0] * (-len(bits) % 32))
+
+	def block(number, outerWidth, content):
+		fixed(1, outerWidth)
+		vbr(number, 8)
+		vbr(3, 4)
+		align()
+		position = len(bits)
+		fixed(0, 32)
+		content()
+		fixed(0, 3)
+		align()
+		length = (len(bits) - position) // 32 - 1
+		bits[position:position + 32] = [(length >> i) & 1 for i in range(32)]
+
+	def values():
+		for value in constants:
+			for field in (3,):
+				fixed(field, 3)
+			for field in (4, 1, value << 1):
+				vbr(field, 6)
+	fixed(0xDEC04342, 32)
+	block(8, 2, lambda: block(11, 3, values))
+	return bytes(sum(bit << i for i, bit in enumerate(bits[start:start + 8])) for start in range(0, len(bits), 8))
+
+
+def shader(indexCount, weightCount, constants=()):
 	"""A DXBC container with an input signature that reads this many INDEX and WEIGHT components."""
 	elements = [(name, i, min(4, count - i * 4)) for name, count in ((0, indexCount), (1, weightCount)) for i in range((count + 3) // 4)]
 	names = 8 + 32 * len(elements)
@@ -41,7 +83,9 @@ def shader(indexCount, weightCount):
 		body += struct.pack("<8I", 0, names + name * 6, index, 0, 1, 0, 15 | ((1 << used) - 1) << 8, 0)
 	body += b"INDEX\0WEIGHT\0"
 	chunk = b"ISG1" + struct.pack("<I", len(body)) + body
-	return b"DXBC" + bytes(16) + struct.pack("<IIII", 1, 36 + len(chunk), 1, 36) + chunk
+	code = bitcode(constants)
+	program = b"DXIL" + struct.pack("<I", 24 + len(code)) + bytes(8) + b"DXIL" + struct.pack("<III", 0, 16, len(code)) + code
+	return b"DXBC" + bytes(16) + struct.pack("<IIIII", 1, 40 + len(chunk) + len(program), 2, 40, 40 + len(chunk)) + chunk + program
 
 
 def build(name, weightsPerVertex, boneCount=BONES):
@@ -260,6 +304,101 @@ def main(scratch):
 	reindex(mdf)
 	reindex(mdf)
 	check("renaming the object still renames the material, without the label", data.materialName == "small" and material.name == "Material 00 (small) - 8wt", (data.materialName, material.name))
+	# Mixed 8 and 10-bit bone indices
+	fit = mesh_io.fitMixedBoneIndices
+	eight = [0.3, 0.2, 0.15, 0.1, 0.1, 0.05, 0.05, 0.05]
+	check("mixed: 6 weights with a bone above 255, 3 on 4 weight templates", (
+		len(fit(eight, [300] + [1] * 7, 8)[0]), len(fit(eight[:4], [1, 2, 3, 300], 4)[0]), len(fit(eight, [1] * 8, 8)[0])) == (6, 3, 8))
+	check("mixed: byte vertices never look marked", (
+		fit(eight, [200] * 3 + [201] + [200] * 3 + [5], 8)[1][7], len(fit(eight, [200] * 8, 8)[0]),
+		fit(eight[:4], [200, 5, 200, 201], 4)[1][3], len(fit(eight[:4], [200] * 4, 4)[0])) == (5, 7, 5, 3))
+	source = np.array([[1, 2, 3, 200, 5, 6, 7, 199], [0, 1023, 255, 256, 700, 3, 0, 0], [255, 9, 0, 0, 0, 0, 0, 0]])
+	used = np.array([[1] * 8, [1] * 6 + [0, 0], [1, 1] + [0] * 6])
+	check("mixed: indices round trip", (fmt.UnpackMixedBoneIndices(fmt.PackMixedBoneIndices(source), used) == source).all())
+	wideTemplate = "_Chainsaw/MasterMaterial/Mod/Cloth_8weight_ExtendBone.mmtr"
+	write_template("mod/detected.mmtr", (8, 7, (1023, 192)))
+	write_template("mod/tenbit.mmtr", (8, 7, (1023,)))
+	k10 = "_Chainsaw/MasterMaterial/Custom/funnyguyz/kuro/addon14r2/K10_cloth.mmtr"
+	limits.forgetLookups()
+
+	def label2(path):
+		return limits.getMMTRWeightLabel("RE4", path, root)
+	check("mixed: templates known by shader, name and list", (label2("mod/detected.mmtr"), label2("mod/tenbit.mmtr"), label2(wideTemplate), label2(k10), label2(detail)) == ((8, True), (8, False), (None, True), (8, True), (4, False)))
+	write_template(k10, (8, 7))
+	limits.forgetLookups()
+	check("mixed: an older file under a listed name does not count", label2(k10) == (8, False))
+	os.remove(os.path.join(root, *k10.split("/")) + ".221007879")
+
+	def two_materials(name, highPath, lowPath):
+		"""320 bones: material 'high' uses all of them, material 'low' only the last 60."""
+		collection, rows = build(name, 6)
+		second, _ = build(name + "low", 1)
+		obj = next(o for o in second.all_objects if o.type == "MESH")
+		arm = next(o for o in collection.all_objects if o.type == "ARMATURE")
+		second.objects.unlink(obj)
+		collection.objects.link(obj)
+		obj.name, obj.parent = "Group_0_Sub_1__low", arm
+		obj.modifiers["Armature"].object = arm
+		for vertex in obj.data.vertices:
+			vertex.co.y += 5
+			for assignment in list(vertex.groups):
+				obj.vertex_groups[assignment.group].remove([vertex.index])
+			obj.vertex_groups[f"b{260 + vertex.index % 60:04d}"].add([vertex.index], 1.0, "REPLACE")
+			rows[tuple(round(c, 3) for c in vertex.co)] = {f"b{260 + vertex.index % 60:04d}": 1.0}
+		table = bpy.data.collections.new(name + ".mdf2")
+		table["~TYPE"] = "RE_MDF_COLLECTION"
+		table["BatchExport_enabled"] = False
+		bpy.context.scene.collection.children.link(table)
+		for material, path in ((name, highPath), ("low", lowPath)):
+			holder = bpy.data.objects.new("Material 00", None)
+			holder["~TYPE"] = "RE_MDF_MATERIAL"
+			table.objects.link(holder)
+			holder.re_mdf_material.gameName, holder.re_mdf_material.materialName, holder.re_mdf_material.mmtrPath = "RE4", material, path
+		return collection, rows, table
+	mixed, rows, table = two_materials("mixed", wideTemplate, detail)
+	path, result = export(mixed, "mixed")
+	check("mixed: chosen automatically, vanilla header", result == {"FINISHED"} and layout(path) == (18, False), result)
+	skeleton = fmt.readREMesh(path).skeletonHeader
+	names = [bone.boneParent for bone in skeleton.boneInfoList]
+	check("mixed: skeleton keeps parents first and an ascending bone table", all(parent < i for i, parent in enumerate(names)) and skeleton.boneRemapList == sorted(skeleton.boneRemapList))
+	back, found = read_back(path)
+	check("mixed: weights round trip on both materials", *same_weights(rows, found))
+	low = next(e for e in fmt.readREMesh(path).meshBufferHeader.vertexElementList if e.typing == 4)
+	data3 = np.frombuffer(bytes(fmt.readREMesh(path).meshBufferHeader.vertexBuffer), np.uint8, VERTS * 32, low.posStartOffset).reshape(-1, 16)
+	check("mixed: the vanilla material gets byte indices only", not ((data3[VERTS:, 3] & data3[VERTS:, 7]) >= 192).any() and ((data3[:VERTS, 3] & data3[:VERTS, 7]) >= 192).any())
+	check("mixed: 8 Weights, 256 Bones stays limited", export(mixed, "mixed8", re4SkinWeights="8WT")[1] == {"CANCELLED"})
+	high = next(o for o in table.objects if o.re_mdf_material.materialName == "mixed").re_mdf_material
+	high.mmtrPath = "mod/unknown.mmtr"
+	check("mixed: unknown template is refused automatically", export(mixed, "mixedU")[1] == {"CANCELLED"})
+	heard = []
+	original, mesh_io.raiseWarning = mesh_io.raiseWarning, heard.append
+	try:
+		check("mixed: unknown template exports when chosen by hand, with a warning", export(mixed, "mixedM", re4SkinWeights="MIXED")[1] == {"FINISHED"} and any("could not confirm" in w for w in heard), heard)
+	finally:
+		mesh_io.raiseWarning = original
+	high.mmtrPath = detail
+	check("mixed: vanilla template is refused even by hand", export(mixed, "mixedV", re4SkinWeights="MIXED")[1] == {"CANCELLED"})
+
+	# Native 6 and 12 weight templates, for whole meshes
+	limits.forgetLookups()
+	check("layouts: file name suffixes", [limits._find("RE4", f"mod/{name}.mmtr").layout for name in ("Cloth_6wt", "Cloth_12wt", "Cloth_12wt_v2", "Cloth_6wt_ExtendBone", "Cloth_16wt", "Cloth")] == ["6WT", "12WT", "12WT", None, None, None])
+	write_template("mod/packed_6wt.mmtr", (8, 7, (1023,)))
+	write_template("mod/old_6wt.mmtr", (8, 7))
+	check("layouts: the file decides over the name", [limits._find("RE4", f"mod/{name}_6wt.mmtr", root).weights for name in ("packed", "old")] == [6, 8])
+	lowData = next(o for o in table.objects if o.re_mdf_material.materialName == "low").re_mdf_material
+	for weights, code in ((6, 17), (12, 19)):
+		high.mmtrPath = lowData.mmtrPath = f"mod/cloth_{weights}wt.mmtr"
+		path, result = export(mixed, f"native{weights}")
+		check(f"layouts: {weights}WT chosen when every material is made for it", result == {"FINISHED"} and layout(path)[0] == code, result)
+		check(f"layouts: {weights}WT weights round trip", *same_weights(rows, read_back(path)[1]))
+	high.mmtrPath = "mod/cloth_6wt.mmtr"
+	refused = [export(mixed, "nativeMix")[1]]
+	lowData.mmtrPath = detail
+	refused.append(export(mixed, "nativeMix")[1])
+	check("layouts: a mix is refused", refused == [{"CANCELLED"}] * 2, refused)
+	different = limits.getMaterialWeightWarnings("RE4", {"m": ("mod/cloth_12wt.mmtr", "")}, {"m": {4: 1}}, "6WT")
+	check("layouts: 6 weight export on a 12 weight template warns", [serious for _, serious in different] == [True], different)
+
 	# Weights limited to what the material reads
 	collection2, expected = build("limit", 7, boneCount=200)
 	mdf2 = bpy.data.collections.new("limit.mdf2")

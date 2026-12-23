@@ -1,5 +1,5 @@
 import numpy as np
-from .file_re_mesh import Matrix4x4,AABB,Sphere,CompressedSixWeightIndices,getRE4SkinWeightLayout
+from .file_re_mesh import Matrix4x4,AABB,Sphere,CompressedSixWeightIndices,getRE4SkinWeightLayout,UnpackMixedBoneIndices
 
 #MESH VERSIONS
 VERSION_SF6 = 230110883
@@ -217,6 +217,8 @@ def ReadWeightBuffer(weightBuffer,tags):
 			bf.asUInt64 = value
 			boneIndicesList[index] = (bf.weights.w0,bf.weights.w1,bf.weights.w2,bf.weights.w3,bf.weights.w4,bf.weights.w5,0,0)
 		#print(boneIndicesArray)
+	elif "MixedBoneIndices" in tags:
+		boneIndicesList = UnpackMixedBoneIndices(weightArray[::2],weightArray[1::2]).tolist()
 	else:
 		boneIndicesList = weightArray[::2].tolist()
 	boneWeightsList = np.divide(weightArray[1::2],255).tolist()
@@ -1329,6 +1331,9 @@ class ParsedREMesh:
 				self.re4SkinWeights = getRE4SkinWeightLayout(reMesh.lodHeader.skinWeightCount)
 				if self.re4SkinWeights != "8WT":
 					tags.update(("SixWeightCompressed","EightFourExtendedWeight"))
+				elif reMesh.skeletonHeader != None and reMesh.skeletonHeader.remapCount > 256:
+					#Vanilla meshes stay below 256 bones and can look marked: they fill unused slots with the last bone
+					tags.add("MixedBoneIndices")
 			if reMesh.meshVersion in BLEND_SHAPE_MESH_VERSIONS:
 				tags.add("MHWILDS")
 			if reMesh.meshVersion == VERSION_RE9:

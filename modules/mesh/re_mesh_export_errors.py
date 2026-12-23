@@ -323,14 +323,34 @@ _______________
 Add a new vertex group and weight it to a bone on the armature in weight paint mode.
 """,
 "MaxWeightedBonesExceeded":"""Max Weighted Bones Exceeded
-The mesh exceeded the limit of 256 bones (1024 for 6 and 12 weight meshes) with weights assigned to them.
+The mesh exceeded the limit of 256 bones (1024 for RE4 meshes with extended bones) with weights assigned to them.
 	
 HOW TO FIX:
 _______________
 	
 Reduce the amount of chain bones on the armature.
 
-RE4 only: set Skin Weights to 6 or 12 in the export options. The material's MMTR must support that layout.
+RE4 only: up to 1024 bones are exported automatically when a material uses an MMTR made for it (file name with _ExtendBone, or recognized by its shaders). Import the MDF collection of the mesh, and set the Mod Directory if the MMTR is in another folder.
+""",
+"MixedRE4SkinWeightTemplates":"""Materials Need Different Skin Weight Layouts
+RE4 meshes with 6 or 12 weights use one layout for the whole mesh, but the MMTRs of these materials do not all read the same one.
+	
+HOW TO FIX:
+_______________
+	
+Give every material of the mesh an MMTR for the same layout (file names with _6wt or _12wt), or move the materials to separate mesh files.
+
+To mix them with vanilla MMTRs in one mesh, use MMTRs for mixed bone indices (file names with _ExtendBone) instead.
+""",
+"MaterialNeedsByteBoneIndices":"""Material Cannot Use Bones Above 256
+The mesh has more than 256 weighted bones, and these materials use more of them than their MMTR can read. Only an MMTR made for 1024 bones reads the bones after the first 256.
+	
+HOW TO FIX:
+_______________
+	
+Give the materials an MMTR that supports 1024 bones (file name with _ExtendBone), or weight their meshes to fewer bones.
+
+If the MMTR does support it but was not recognized, set Skin Weights to "8 Weights, Mixed 1024 Bones" in the export options.
 """,
 "InvalidWeights":"""Invalid Weighting
 A submesh contains invalid weights and can't be exported.

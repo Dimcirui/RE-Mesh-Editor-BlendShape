@@ -20,7 +20,7 @@ import json
 from .export_resources import owned_export_resources, track_object, track_mesh, track_armature, temporary_collection, unpin_shape_keys
 from .operation_progress import tracked_operation, stage as progress_stage
 from .material_table import KEY as MATERIAL_TABLE_KEY, decode_table, preserve_table
-from .mmtr_weight_limits import forgetLookups, getEightWeightHint, getMaterialMMTRPaths, getMaterialWeightLimits, getMaterialWeightWarnings
+from .mmtr_weight_limits import forgetLookups, getEightWeightHint, getMaterialMMTRPaths, getMaterialTemplates, getMaterialWeightLimits, getMaterialWeightWarnings
 # Mesh collection property: "MHWA" when the imported Wilds mesh is from
 # Monster Hunter Wilds: Ascendance (Demo)
 WILDS_GAME_KEY = "~WILDS_GAME"
@@ -78,6 +78,8 @@ SIX_WEIGHT_GAME_NAMES = frozenset(("SF6", "MHWILDS", "PRAG", "MHS3", "ONIWOTS"))
 EXTENDED_WEIGHT_GAME_NAMES = frozenset(("MHWILDS", "PRAG", "MHS3", "ONIWOTS"))
 
 def getMeshWeightLimits(gameName, re4SkinWeights="8WT"):
+	if gameName == "RE4" and re4SkinWeights == "MIXED":
+		return (8, 8, 1024)
 	if gameName == "RE4" and re4SkinWeights != "8WT":
 		return (6, 12 if re4SkinWeights == "12WT" else 6, 1024)
 	if gameName in SIX_WEIGHT_GAME_NAMES:
@@ -102,6 +104,53 @@ def getWeightReductionLines(reductions):
 	if len(reductions) > SHOWN:
 		lines.append(T("{count} more materials, see the system console").format(count = len(reductions) - SHOWN))
 	return lines
+
+def fitMixedBoneIndices(weights, indices, templateWeights=None):
+	"""Fit a vertex (largest weight first) to a template that reads the RE4 mixed bone indices.
+
+	With an index above 255 the vertex is written with 10-bit indices: 6 bones, or 3 on a
+	template that reads 4 weights. Otherwise the 4th and 8th index must not both look like
+	the 10-bit marker (192 and up; 4 weight templates only test the 4th)."""
+	fourWeights = templateWeights == 4
+	keep = len(weights)
+	indices = list(indices)
+	weights = list(weights)
+	if any(index > 255 for index in indices[:4] if fourWeights) or not fourWeights and any(index > 255 for index in indices):
+		keep = 3 if fourWeights else 6
+	elif fourWeights and any(index > 255 for index in indices):
+		keep = 4#The bones the template does not read are the only ones that need 10 bits
+	if keep >= len(weights) or not any(index > 255 for index in indices[:keep]):
+		last = 3 if fourWeights else 7
+		if min(keep, len(weights)) > last and indices[last] >= 192 and (fourWeights or indices[3] >= 192):
+			swap = next((i for i in range(last) if indices[i] < 192), None)
+			if swap is None:
+				keep = last
+			else:
+				for row in (indices, weights):
+					row[swap], row[last] = row[last], row[swap]
+	if keep < len(weights):
+		scale = sum(weights) / sum(weights[:keep])
+		weights = [weight * scale for weight in weights[:keep]]
+		indices = indices[:keep]
+	return weights, indices
+
+def moveBonesToFront(skeleton, boneNames):
+	"""Reorder the parsed skeleton: the named bones and their parents first, otherwise the same order.
+	Parents stay before their children, and the bone table stays in skeleton order as in vanilla meshes."""
+	bones = skeleton.boneList
+	front = set()
+	for index, bone in enumerate(bones):
+		if bone.boneName in boneNames:
+			while index != -1 and index not in front:
+				front.add(index)
+				index = bones[index].parentIndex
+	order = sorted(range(len(bones)), key=lambda index: index not in front)
+	newIndices = {old: new for new, old in enumerate(order)}
+	newIndices[-1] = -1
+	for bone in bones:
+		for attribute in ("boneIndex", "parentIndex", "nextSiblingIndex", "nextChildIndex", "symmetryBoneIndex"):
+			setattr(bone, attribute, newIndices[getattr(bone, attribute)])
+	skeleton.boneList = [bones[index] for index in order]
 
 def getRE4CollectionSkinWeights(collectionName):
 	collection = bpy.data.collections.get(collectionName)
@@ -1980,17 +2029,16 @@ def exportREMeshFile(filePath,options):
 		maxWeightsPerVertexExtended = 12
 		maxWeightedBones = 1024
 	re4SkinWeights = "8WT"
+	autoMixedBones = False
 	if gameName == "RE4":
 		re4SkinWeights = options.get("re4SkinWeights") or "AUTO"
 		if re4SkinWeights == "AUTO":
 			re4SkinWeights = getRE4CollectionSkinWeights(options["targetCollection"])
-		if re4SkinWeights not in ("8WT", "6WT", "12WT"):
+			autoMixedBones = re4SkinWeights == "8WT"
+		if re4SkinWeights not in ("8WT", "MIXED", "6WT", "12WT"):
 			raise ValueError(f"Unknown RE4 skin weight layout: {re4SkinWeights}")
-		if re4SkinWeights != "8WT":
-			maxWeightsPerVertex, maxWeightsPerVertexExtended, maxWeightedBones = getMeshWeightLimits(gameName, re4SkinWeights)
-			if re4SkinWeights == "12WT":
-				EXTENDED_WEIGHT_GAMES.add("RE4")
 	materialWeightUsage = {}#material name -> {weights per vertex: vertex count}
+	mixedBoneReductions = {}#material name -> vertices that lost weights to the 10-bit indices
 	materialWeightReductions = {}#material name -> vertices that had more weights than its limit
 	padWithLastWeightIndex = True if gameName == "PRAG" or gameName == "MHS3" or gameName == "ONIWOTS" or gameName == "RE9" else False
 	errorInfoDict["ExtendedMaxWeightsPerVertexExceeded"] = f"""Extended Max Weights Per Vertex Exceeded On Sub Mesh
@@ -2022,6 +2070,41 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 		
 	forgetLookups()#Templates may have been rebuilt since the last export
 	materialWeightLimits = getMaterialWeightLimits(gameName, targetCollection, options.get("materialWeightLimits", "MATERIAL"))
+	materialTemplates = getMaterialTemplates(gameName, targetCollection) if gameName == "RE4" else {}
+	def getSubMeshMaterialName(obj):
+		materials = [material for material in obj.data.materials if material is not None]
+		if "__" in obj.name and not (options["useBlenderMaterialName"] and materials):
+			return obj.name.split("__",1)[1].split(".")[0]
+		return materials[0].name.split(".")[0] if materials else ""
+
+	if autoMixedBones:
+		exportedObjects = [obj for obj in targetCollection.all_objects if obj.type == "MESH" and not obj.get("MeshExportExclude")
+			and not (options["selectedOnly"] and obj not in bpy.context.selected_objects)]
+		usedMaterials = {getSubMeshMaterialName(obj) for obj in exportedObjects}
+		usedLayouts = {name: materialTemplates[name].layout if name in materialTemplates else None for name in usedMaterials}
+		layouts = set(usedLayouts.values())
+		if layouts - {None}:
+			#The 6 and 12 weight layouts apply to the whole mesh, every material has to read the same one
+			if len(layouts) == 1:
+				re4SkinWeights = layouts.pop()
+			else:
+				for name, layout in sorted(usedLayouts.items()):
+					addErrorToDict(errorDict, "MixedRE4SkinWeightTemplates", f"{name} ({layout[:-2] + ' weights' if layout else 'other layout'})")
+		elif any(materialTemplates[name].mixedBones for name in usedMaterials if name in materialTemplates):
+			re4SkinWeights = "MIXED"
+	if re4SkinWeights != "8WT":
+		maxWeightsPerVertex, maxWeightsPerVertexExtended, maxWeightedBones = getMeshWeightLimits(gameName, re4SkinWeights)
+		if re4SkinWeights == "12WT":
+			EXTENDED_WEIGHT_GAMES.add("RE4")
+	extendedBones = False#More than 256 weighted bones: some vertices are written with 10-bit indices
+	unverifiedMixedMaterials = set()
+
+	def readsMixedBones(materialName):
+		template = materialTemplates.get(materialName)
+		if template is not None and template.mixedBones:
+			return True
+		return not autoMixedBones and re4SkinWeights == "MIXED" and (template is None or not template.vanilla)
+
 	#print(targetCollection)
 	
 	# Validated up front so a missing/invalid table fails before any work is done
@@ -2491,12 +2574,29 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 						else:
 							remapDict.setdefault(vgName, 0)
 		if isFirstLOD and armatureObj != None:
-			remapIndex = 0
-			for bone in armatureObj.data.bones:
-				if bone.name in weightedBonesSet:
-					parsedMesh.skeleton.weightedBones.append(bone.name)
-					remapDict[bone.name] = remapIndex
-					remapIndex += 1
+			weightedBoneOrder = [bone.name for bone in armatureObj.data.bones if bone.name in weightedBonesSet]
+			extendedBones = re4SkinWeights == "MIXED" and len(weightedBoneOrder) > 256
+			if extendedBones:
+				#Materials that read byte indices need their bones in the first 256 entries of the bone table
+				byteBones = set()
+				for lodCollection in meshLODCollectionList:
+					for obj in lodCollection.objects:
+						if obj.type != "MESH" or obj.get("MeshExportExclude"):
+							continue
+						subMeshMaterial = getSubMeshMaterialName(obj)
+						if readsMixedBones(subMeshMaterial):
+							continue
+						limit = materialWeightLimits.get(subMeshMaterial)
+						groupNames = {vg.index: vg.name for vg in obj.vertex_groups if vg.name in weightedBonesSet}
+						for vertex in obj.data.vertices:
+							groups = sorted((g for g in vertex.groups if g.group in groupNames and g.weight >= 0.002), key=lambda g: g.weight, reverse=True)
+							byteBones.update(groupNames[g.group] for g in groups[:limit])
+				if any(name in byteBones for name in weightedBoneOrder[256:]):
+					moveBonesToFront(parsedMesh.skeleton, byteBones)
+					weightedBoneOrder = [bone.boneName for bone in parsedMesh.skeleton.boneList if bone.boneName in weightedBonesSet]
+			for remapIndex, boneName in enumerate(weightedBoneOrder):
+				parsedMesh.skeleton.weightedBones.append(boneName)
+				remapDict[boneName] = remapIndex
 			if len(parsedMesh.skeleton.weightedBones) == 0:
 				raiseWarning(f"No bones have any weights assigned to them. Defaulting all weights to {armatureObj.data.bones[0].name}")
 				parsedMesh.skeleton.weightedBones = [armatureObj.data.bones[0].name]
@@ -2585,6 +2685,9 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 				if len(shapeKeyGroupIndices) != 0:
 					parsedMesh.bufferHasSecondaryWeight = True
 				
+				subMeshReadsMixedBones = gameName == "RE4" and re4SkinWeights == "MIXED" and readsMixedBones(materialName)
+				subMeshTemplateWeights = materialTemplates[materialName].weights if materialName in materialTemplates else None
+
 				splitLoopVertices = options.get("splitLoopVertices", True)
 
 				parsedMesh.bufferHasPosition = True
@@ -2711,8 +2814,18 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 							weightList = [weight * scale for weight in weightList[:materialWeightLimit]]
 							weightIndicesList = weightIndicesList[:materialWeightLimit]
 							materialWeightReductions[materialName] = materialWeightReductions.get(materialName, 0) + 1
+						if subMeshReadsMixedBones:
+							previousCount = len(weightList)
+							weightList, weightIndicesList = fitMixedBoneIndices(weightList, weightIndicesList, subMeshTemplateWeights)
+							if len(weightList) < previousCount:
+								mixedBoneReductions[materialName] = mixedBoneReductions.get(materialName, 0) + 1
 						if padWithLastWeightIndex:
 							paddingValue = weightIndicesList[-1]
+					if extendedBones and any(index > 255 for index in weightIndicesList):
+						if not subMeshReadsMixedBones:
+							addErrorToDict(errorDict, "MaterialNeedsByteBoneIndices", materialName)
+						elif not autoMixedBones and not (materialName in materialTemplates and materialTemplates[materialName].mixedBones):
+							unverifiedMixedMaterials.add(materialName)
 					materialWeights = materialWeightUsage.setdefault(materialName, {})
 					materialWeights[len(weightList)] = materialWeights.get(len(weightList), 0) + 1
 
@@ -3266,12 +3379,17 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 		if newMaterials:
 			raiseWarning("New material slots appended; update the matching MDF: " + ", ".join(newMaterials))
 			showWarningMessage = True
+	for name, reduced in mixedBoneReductions.items():
+		raiseWarning(f"{name}: the smallest weights of {reduced} vertices were removed to fit the mixed 8 and 10-bit bone indices. Vertices with bones above 255 hold 6 weights, or 3 on a template that reads 4.")
+	for name in sorted(unverifiedMixedMaterials):
+		raiseWarning(f"{name}: could not confirm that its MMTR reads mixed 8 and 10-bit bone indices. If it does not, the mesh deforms wrongly on this material.")
+		showWarningMessage = True
 	weightReductions = [(name, materialWeightLimits[name], count, sum(materialWeightUsage[name].values())) for name, count in materialWeightReductions.items()]
 	materialMMTRPaths = getMaterialMMTRPaths(targetCollection)
 	for name, limit, reduced, total in weightReductions:
 		raiseWarning(f"{name}: limited to {limit} weights per vertex. The smallest weights of {reduced} of {total} vertices were removed." + getEightWeightHint(gameName, *materialMMTRPaths.get(name, ("", ""))))
 	for message, serious in getMaterialWeightWarnings(
-		gameName, materialMMTRPaths, materialWeightUsage, tenBitRE4=re4SkinWeights != "8WT"
+		gameName, materialMMTRPaths, materialWeightUsage, tenBitRE4=re4SkinWeights if re4SkinWeights in ("6WT", "12WT") else False
 	):
 		raiseWarning(message)
 		showWarningMessage = showWarningMessage or serious
@@ -3288,7 +3406,7 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 		meshVersion,
 		normalizeWeights=options.get("normalizeWeights", True),
 		wildsAscendance=wildsGame == "MHWA",
-		re4SkinWeights=re4SkinWeights,
+		re4SkinWeights="8WT" if re4SkinWeights == "MIXED" else re4SkinWeights,#The mixed layout has the header of a vanilla mesh
 	)
 	if targetCollection != None:
 		reMesh.fileHeader.lodGroupNameHash = int(targetCollection.get("LODGroupNameHash","0"))

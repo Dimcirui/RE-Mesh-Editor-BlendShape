@@ -190,8 +190,9 @@ class ExporterNodePropertyGroup(bpy.types.PropertyGroup):
 		name = "Skin Weights",
 		description = "RE4 only. Skin weight layout of the exported mesh. The material's MMTR must read the same layout, otherwise the mesh deforms wrongly",
 		items = [
-			("AUTO", "Same as Imported Mesh", "Use the layout of the imported mesh. Meshes made in Blender export with 8 weights"),
+			("AUTO", "Automatic", "Use the layout of the imported mesh, or the one the MMTRs of all materials are made for (_6wt, _12wt). Otherwise 8 weights, with up to 1024 bones on materials whose MMTR supports it (_ExtendBone)"),
 			("8WT", "8 Weights, 256 Bones", "Layout of every vanilla RE4 mesh"),
+			("MIXED", "8 Weights, Mixed 1024 Bones", "Vanilla layout, with 10-bit bone indices on the vertices that use bones above 255; those keep 6 weights (3 on 4 weight materials). Needs an MMTR that reads both. Chosen automatically when the MMTR is known to support it"),
 			("6WT", "6 Weights, 1024 Bones", "10-bit bone indices, as in Street Fighter 6. Needs an MMTR that unpacks them"),
 			("12WT", "12 Weights, 1024 Bones", "10-bit bone indices and a second weight buffer, as in Monster Hunter Wilds. Needs an MMTR that reads both"),
 		],

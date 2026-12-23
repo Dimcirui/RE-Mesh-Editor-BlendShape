@@ -36,7 +36,7 @@ bl_info = {
 # armature.data["REMeshBoneAxes"] = "RE9" and per-bone bone["reAxisCorrection"]
 # (3x3 C, row-major, file rotation = Blender rotation @ C). Their Blender axes
 # follow the RE4/Wilds convention, so tools must not apply their own RE9 correction.
-# re4_skin_weights: RE4 exportfile takes re4SkinWeights AUTO / 8WT / 6WT / 12WT; imports
+# re4_skin_weights: RE4 exportfile takes re4SkinWeights AUTO / 8WT / MIXED (2) / 6WT / 12WT; imports
 # record a 6 / 12 weight layout as collection["~RE4_SKIN_WEIGHTS"], which AUTO follows.
 # material_weight_limits: exportfile takes materialWeightLimits MATERIAL / AUTO / NONE;
 # MDF materials have re_mdf_material.weightLimitMode AUTO / NONE / MANUAL and weightLimitCount.
@@ -50,7 +50,7 @@ REME_FEATURES = {
 	"surface_turn_export": 1,
 	"wilds_material_animation": 1,
 	"re9_bone_axes": 1,
-	"re4_skin_weights": 1,
+	"re4_skin_weights": 2,
 	"material_weight_limits": 1,
 }
 
@@ -1100,8 +1100,9 @@ class ExportREMesh(Operator, ExportHelper):
 		name = "Skin Weights",
 		description = "RE4 only. Skin weight layout of the exported mesh. The material's MMTR must read the same layout, otherwise the mesh deforms wrongly",
 		items = [
-			("AUTO", "Same as Imported Mesh", "Use the layout of the imported mesh. Meshes made in Blender export with 8 weights"),
+			("AUTO", "Automatic", "Use the layout of the imported mesh, or the one the MMTRs of all materials are made for (_6wt, _12wt). Otherwise 8 weights, with up to 1024 bones on materials whose MMTR supports it (_ExtendBone)"),
 			("8WT", "8 Weights, 256 Bones", "Layout of every vanilla RE4 mesh"),
+			("MIXED", "8 Weights, Mixed 1024 Bones", "Vanilla layout, with 10-bit bone indices on the vertices that use bones above 255; those keep 6 weights (3 on 4 weight materials). Needs an MMTR that reads both. Chosen automatically when the MMTR is known to support it"),
 			("6WT", "6 Weights, 1024 Bones", "10-bit bone indices, as in Street Fighter 6. Needs an MMTR that unpacks them"),
 			("12WT", "12 Weights, 1024 Bones", "10-bit bone indices and a second weight buffer, as in Monster Hunter Wilds. Needs an MMTR that reads both"),
 		],
@@ -1270,7 +1271,7 @@ class ExportREMesh(Operator, ExportHelper):
 
 			
 		savedCollection = bpy.data.collections.get(self.targetCollection)
-		if savedCollection is not None and savedCollection.get("BatchExport_re4SkinWeights") in ("AUTO", "8WT", "6WT", "12WT"):
+		if savedCollection is not None and savedCollection.get("BatchExport_re4SkinWeights") in ("AUTO", "8WT", "MIXED", "6WT", "12WT"):
 			self.re4SkinWeights = savedCollection["BatchExport_re4SkinWeights"]
 		if savedCollection is not None and savedCollection.get("BatchExport_materialWeightLimits") in ("MATERIAL", "AUTO", "NONE"):
 			self.materialWeightLimits = savedCollection["BatchExport_materialWeightLimits"]

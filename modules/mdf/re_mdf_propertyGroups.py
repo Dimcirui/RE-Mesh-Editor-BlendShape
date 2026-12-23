@@ -18,7 +18,7 @@ from .blender_re_mesh_mdf import importMDF
 from .re_mdf_presets import reloadPresets
 from .re_mdf_param_profiles import profileForMaterial
 from ..i18n import T
-from ..mesh.mmtr_weight_limits import forgetLookups,getMMTRWeightLimit,getMaterialNativesRoot
+from ..mesh.mmtr_weight_limits import forgetLookups,getMMTRWeightLabel,getMaterialNativesRoot
 from .re_mdf_live_preview import STRUCTURAL_PROPS,propertyValues,updatePropertyNode,requestLivePreviewUpdate
 
 
@@ -143,8 +143,10 @@ def getMaterialObjectName(prefix, materialObj):
 	#"Material 00 (Jacket_Mat) - 4wt": weights per vertex the MMTR reads, left out when unknown.
 	#Only the text in the brackets is the material name (reindexMaterials reads it back).
 	reMDFMaterial = materialObj.re_mdf_material
-	limit = getMMTRWeightLimit(getMaterialGameName(materialObj), reMDFMaterial.mmtrPath, getMaterialNativesRoot(materialObj))
+	limit,mixedBones = getMMTRWeightLabel(getMaterialGameName(materialObj), reMDFMaterial.mmtrPath, getMaterialNativesRoot(materialObj))
 	suffix = f" - {limit}wt" if limit is not None else ""
+	if mixedBones:
+		suffix = (suffix or " - ") + ("/1024" if suffix else "1024")
 	return f"{prefix} ({reMDFMaterial.materialName}){suffix}"
 
 def refreshWeightLabels():

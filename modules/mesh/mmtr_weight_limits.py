@@ -9,15 +9,26 @@ next to the first two. A template that is neither listed nor found gives no answ
 A template reads the first N weights of a vertex and normalizes them again, or
 gives the last one the remainder, so the exporter writes weights largest first
 (as vanilla meshes do) and only the smallest ones are lost.
+
+Mixed bone indices (RE4): a mod template can read more than 256 bones from the vanilla
+8 weight layout. Vertices whose two index words both have their top 2 bits set hold six
+10-bit indices, all others eight bytes. Such templates are recognized by their shader
+code; without the file, by mmtr_extended_bones.json or "_ExtendBone" in the file name.
+
+RE4's own 6 and 12 weight layouts are used by a whole mesh and are a different thing:
+templates for them are recognized by the weights their shaders read, or by "_6wt" and
+"_12wt" in the file name.
 """
 import glob
 import json
 import os
+import re
+from typing import NamedTuple
 
 import bpy
 
 from ..gen_functions import resolveLinuxPath, splitNativesPath
-from .mmtr_reader import readWeightCount
+from .mmtr_reader import NO_INFO, readTemplate
 
 NATIVES_ROOT_KEY = "~NATIVESROOT"  # on MDF collections: natives folder of the imported file
 
@@ -29,22 +40,50 @@ MMTR_VERSIONS = {
 	"ONIWOTS": ("260605155", "260213795"),
 }
 
+EXTENDED_BONES_SUFFIX = "_extendbone"
+WEIGHT_LAYOUT_SUFFIX = re.compile(r"_(6|12)wt(?=[_.]|$)")
+
+
+class Template(NamedTuple):
+	weights: int | None  # weights per vertex, None when unknown
+	vanilla: bool  # the unchanged game file
+	mixedBones: bool  # reads the mixed 8/10-bit bone indices
+
+	@property
+	def layout(self):
+		"""RE4 layout for whole meshes that the template is made for: 6WT, 12WT or None."""
+		return f"{self.weights}WT" if self.weights in (6, 12) and not self.mixedBones else None
+
+
 _table = None
-_lookups = {}  # (game, template path, own natives folder) -> (weights, is vanilla)
-_files = {}  # file path -> (modification time, size, weights)
+_extendedBones = None
+_lookups = {}  # (game, template path, own natives folder) -> Template
+_files = {}  # file path -> (modification time, size, TemplateInfo)
 
 
 def _load():
 	"""{game: {vanilla template path: weights}}"""
 	global _table
 	if _table is None:
-		with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mmtr_weight_limits.json"), "r", encoding="utf-8") as file:
-			data = json.load(file)
-		_table = {
-			game: {path: int(count) for count, paths in groups.items() for path in paths}
-			for game, groups in data.items()
-		}
+		_table = _loadTable("mmtr_weight_limits.json")
 	return _table
+
+
+def _loadExtendedBones():
+	"""{game: {path of a mod template with mixed bone indices: weights}}"""
+	global _extendedBones
+	if _extendedBones is None:
+		_extendedBones = _loadTable("mmtr_extended_bones.json")
+	return _extendedBones
+
+
+def _loadTable(name):
+	with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), "r", encoding="utf-8") as file:
+		data = json.load(file)
+	return {
+		game: {path: int(count) for count, paths in groups.items() for path in paths}
+		for game, groups in data.items()
+	}
 
 
 def forgetLookups():
@@ -56,7 +95,7 @@ def _readFile(path):
 	info = os.stat(path)
 	known = _files.get(path)
 	if known is None or known[:2] != (info.st_mtime_ns, info.st_size):
-		known = _files[path] = (info.st_mtime_ns, info.st_size, readWeightCount(path))
+		known = _files[path] = (info.st_mtime_ns, info.st_size, readTemplate(path))
 	return known[2]
 
 
@@ -101,8 +140,13 @@ def _chunkRoots(gameName):
 
 def _lookUp(gameName, relativePath, ownRoot):
 	listed = _load().get(gameName, {}).get(relativePath)
+	extended = _loadExtendedBones().get(gameName, {}).get(relativePath)
+	fileName = relativePath.rsplit("/", 1)[-1]
+	namedExtended = gameName == "RE4" and (extended is not None or EXTENDED_BONES_SUFFIX in fileName)
+	suffix = WEIGHT_LAYOUT_SUFFIX.search(fileName) if gameName == "RE4" and listed is None and not namedExtended else None
+	namedWeights = int(suffix.group(1)) if suffix else None
 	if not relativePath or ".." in relativePath.split("/") or os.path.isabs(relativePath) or ":" in relativePath:
-		return None, False
+		return Template(None, False, False)
 	try:
 		chunkRoots = _chunkRoots(gameName)
 		known = {os.path.normcase(os.path.normpath(root)) for root in chunkRoots}
@@ -116,11 +160,17 @@ def _lookUp(gameName, relativePath, ownRoot):
 			path = _findFile(gameName, relativePath, root)
 			if path is None:
 				continue
-			weights = _readFile(path)
-			return weights, listed is not None and weights == listed
+			info = _readFile(path)
+			if info == NO_INFO:
+				break
+			# The file decides: an older version under the same name does not read the mixed layout
+			mixed = gameName == "RE4" and (info.testsMarker or namedExtended and info.unpacksIndices)
+			# Shaders that unpack the indices themselves may still declare 8 weights
+			weights = namedWeights if namedWeights and info.unpacksIndices and not mixed else info.weights
+			return Template(weights, listed == info.weights and not mixed, mixed)
 	except OSError as error:
 		print(f"Could not read the master material {relativePath}: {error}")
-	return listed, listed is not None
+	return Template(next((count for count in (listed, extended, namedWeights) if count is not None), None), listed is not None, namedExtended)
 
 
 def _find(gameName, mmtrPath, ownRoot=""):
@@ -134,7 +184,21 @@ def _find(gameName, mmtrPath, ownRoot=""):
 
 def getMMTRWeightLimit(gameName, mmtrPath, ownRoot=""):
 	"""Weights per vertex the template reads, or None when it is unknown."""
-	return _find(gameName, mmtrPath, ownRoot)[0]
+	return _find(gameName, mmtrPath, ownRoot).weights
+
+
+def getMMTRWeightLabel(gameName, mmtrPath, ownRoot=""):
+	"""(weights, reads mixed bone indices) for the labels in the UI."""
+	template = _find(gameName, mmtrPath, ownRoot)
+	return template.weights, template.mixedBones
+
+
+def getMaterialTemplates(gameName, meshCollection):
+	"""{material name: Template} for the materials of the mesh's MDF collection."""
+	return {
+		name: _find(gameName, path, root)
+		for name, (path, root) in getMaterialMMTRPaths(meshCollection).items() if path
+	}
 
 
 def getMaterialNativesRoot(materialObj):
@@ -209,11 +273,12 @@ def getEightWeightHint(gameName, mmtrPath, ownRoot=""):
 def getMaterialWeightWarnings(gameName, mmtrPaths, usage, tenBitRE4=False):
 	"""Warnings for {material name: {weights per vertex: vertex count}}.
 
+	tenBitRE4: the RE4 layout when it is 6WT or 12WT, otherwise False.
 	Returns (message, serious) pairs; serious ones deform the mesh wrongly."""
 	warnings = []
 	for materialName, counts in usage.items():
 		mmtrPath, ownRoot = mmtrPaths.get(materialName, ("", ""))
-		limit, vanilla = _find(gameName, mmtrPath, ownRoot) if mmtrPath else (None, False)
+		limit, vanilla, _ = _find(gameName, mmtrPath, ownRoot) if mmtrPath else Template(None, False, False)
 		if limit is None:
 			continue
 		templateName = mmtrPath.replace("\\", "/").rsplit("/", 1)[-1]
@@ -227,6 +292,9 @@ def getMaterialWeightWarnings(gameName, mmtrPaths, usage, tenBitRE4=False):
 				continue
 			if tenBitTemplate and not tenBitRE4:
 				warnings.append((f"{materialName}: {templateName} is made for {limit} weights and 10-bit bone indices. A mesh exported with 8 weights deforms wrongly on it. Set Skin Weights to {limit} weights.", True))
+				continue
+			if tenBitTemplate and isinstance(tenBitRE4, str) and tenBitRE4 != f"{limit}WT":
+				warnings.append((f"{materialName}: {templateName} is made for {limit} weights, but the mesh is exported with {tenBitRE4[:-2]}. Set Skin Weights to {limit} weights.", True))
 				continue
 		over = sum(count for weights, count in counts.items() if weights > limit)
 		if not over:

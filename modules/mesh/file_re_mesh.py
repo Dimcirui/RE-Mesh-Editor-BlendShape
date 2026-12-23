@@ -2092,6 +2092,30 @@ def PackSixWeightIndices(boneIndicesList):
 	return packed.astype("<u8", copy=False).reshape((-1, 1)).view(np.uint8).reshape((-1, 8))
 
 
+def PackMixedBoneIndices(boneIndicesArray):
+	"""RE4 mixed layout: rows with an index above 255 hold six 10-bit indices and set the top
+	2 bits of both index words, all other rows hold eight bytes."""
+	indices = np.asarray(boneIndicesArray)
+	wide = (indices > 255).any(axis=1)
+	packed = np.where(wide[:, None], 0, indices).astype("<B")
+	if wide.any():
+		words = PackSixWeightIndices(indices[wide]).view("<u4") | np.uint32(0xC0000000)
+		packed[wide] = words.view(np.uint8).reshape((-1, 8))
+	return packed
+
+
+def UnpackMixedBoneIndices(indexBytes, weightBytes):
+	"""Bone indices of the mixed layout, eight per vertex."""
+	indices = np.asarray(indexBytes).astype(np.int64)
+	wide = ((indices[:, 3] & indices[:, 7]) >= 192) & (np.asarray(weightBytes)[:, 6:] == 0).all(axis=1)
+	words = np.ascontiguousarray(indexBytes[wide]).view("<u4").astype(np.int64)
+	rows = np.zeros((len(words), 8), dtype=np.int64)
+	for i in range(6):
+		rows[:, i] = (words[:, i // 3] >> (10 * (i % 3))) & 1023
+	indices[wide] = rows
+	return indices
+
+
 def WriteToWeightBuffer(bufferStream,boneWeightsList,boneIndicesList,isSixWeight=False,normalizeWeights=True,version=None,fillEmptyRows=True):
 	
 	if isSixWeight:
@@ -2100,6 +2124,8 @@ def WriteToWeightBuffer(bufferStream,boneWeightsList,boneIndicesList,isSixWeight
 			packed = boneIndicesArray.copy().view("<u8").reshape((-1))
 			packed |= (np.uint64(3) << np.uint64(30)) | (np.uint64(3) << np.uint64(62))
 			boneIndicesArray = packed.reshape((-1, 1)).view(np.uint8).reshape((-1, 8))
+	elif version == VERSION_RE4 and len(boneIndicesList) != 0:
+		boneIndicesArray = PackMixedBoneIndices(boneIndicesList)
 	else:
 		boneIndicesArray = boneIndicesList.astype("<B")
 	
