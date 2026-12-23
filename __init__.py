@@ -1105,6 +1105,13 @@ class ExportREMesh(Operator, ExportHelper):
 	   name = "Export Blend Shapes",
 	   description = "Exports blend shapes from mesh if present",
 	   default = True)
+	riseCompact : BoolProperty(
+		name = "Compact Rise targets (experimental)",
+		description = (
+			"Split a single LOD into disjoint vertex ranges. Shared keys may get "
+			"extra same-name channels. Use a driver that updates all matching channels"
+		),
+		default = False)
 	shapeKeyExportMode : EnumProperty(
 		name = "Export Shapekeys?",
 		description = "Choose whether and how Blender shape keys are exported as blendshapes",
@@ -1283,6 +1290,8 @@ class ExportREMesh(Operator, ExportHelper):
 					split = row.split(factor=0.48)
 					split.label(text="Export Shapekeys?")
 					split.prop(self, "shapeKeyExportMode", text="")
+					if self.filename_ext == ".2109148288" and self.shapeKeyExportMode != "NO":
+						layout.prop(self, "riseCompact")
 
 		layout.prop(self, "rotate90")
 		layout.prop(self, "useBlenderMaterialName")
@@ -1320,6 +1329,7 @@ class ExportREMesh(Operator, ExportHelper):
 			"exportAllLODs": self.exportAllLODs,
 			"exportBlendShapes": exportBlendShapes,
 			"blendShapeExportMode": blendShapeExportMode,
+			"riseCompact": meshVersion == 2109148288 and self.riseCompact,
 			"shapeKeyNormalTurn": "SURFACE" if shapeKeyExportSelection == "KEEPNORMALS_SURFACE" else "BLENDER",
 			"rotate90": self.rotate90,
 			"useBlenderMaterialName": self.useBlenderMaterialName,
