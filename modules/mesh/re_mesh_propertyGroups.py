@@ -167,6 +167,16 @@ class ExporterNodePropertyGroup(bpy.types.PropertyGroup):
 	   min = 1,
 	   max = 32,
 	   update = update_batchWeightLimit)
+	# Mirrors ExportREMesh.materialWeightLimits in __init__.py; keep the two in sync.
+	materialWeightLimits : EnumProperty(
+	   name = "Material Weight Limits",
+	   description = "Limit the weights per vertex to what each material reads. The smallest weights are removed from the exported mesh and the rest is scaled up; the mesh in Blender is not changed. Needs the MDF collection of the mesh",
+	   items = [
+			("MATERIAL", "Follow Material Settings", "Use the Weight Limit setting of each MDF material"),
+			("AUTO", "Automatic", "Limit every material to the weights its MMTR reads, whatever its own setting is. Materials with an unknown MMTR are not limited"),
+			("NONE", "No Limit", "Export all weights the mesh format can hold"),
+	   ],
+	   default = "MATERIAL")
 	normalizeWeights : BoolProperty(
 	   name = "Normalize Weights",
 	   description = "Normalize each set of vertex weights to 1.0 automatically/on export.",

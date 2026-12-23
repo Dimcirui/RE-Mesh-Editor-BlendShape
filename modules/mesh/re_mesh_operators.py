@@ -13,11 +13,12 @@ from bpy.props import (StringProperty,
                        )
 from .blender_re_mesh import (solveRepeatedUVs, hasStaticNormals, setStaticNormals,
 	STATIC_NORMALS_PROPERTY, IMPORTED_KEY_NORMALS_PROPERTY, DUMMY_SHAPEKEY_PREFIX)
+from . import blender_re_mesh
 from .operation_progress import operation_scope
 from .re_mesh_propertyGroups import (ExporterNodePropertyGroup, MESH_UL_REExporterList,
 	getBatchMeshWeightLimitDefault, getItemRE4SkinWeights, getBatchMeshWeightLimit, setBatchMeshWeightLimit)
 from ..gen_functions import splitNativesPath
-from ..blender_utils import showErrorMessageBox
+from ..blender_utils import showErrorMessageBox,showMessageBox
 
 # Per-item mesh options saved on the collection as BatchExport_<name>.
 # Older collections may have none or only some of these.
@@ -26,6 +27,7 @@ _BATCH_MESH_FIX_DEFAULTS = {
 	"splitLoopVertices": True,
 	"normalizeWeights": True,
 	"limitTotal": False,
+	"materialWeightLimits": "MATERIAL",
 	"re4SkinWeights": "AUTO",  # before limitTotalCount: its default depends on the layout
 	"limitTotalCount": 8,
 	"shapeKeyExportMode": "KEEPNORMALS_SURFACE",
@@ -560,8 +562,15 @@ class WM_OT_REBatchExporter(Operator):
 		# One console/progress owner for the whole batch: per-file exports do not
 		# flash the console, and it stays open if any item failed.
 		with operation_scope(f"Batch export {len(exportItemList)} file(s)") as batchScope:
-			failCount, failures = self._exportItems(exportItemList)
+			#The mesh exports add their weight limit reports here instead of opening one popup each
+			blender_re_mesh.weightReductionLog = weightReductions = []
+			try:
+				failCount, failures = self._exportItems(exportItemList)
+			finally:
+				blender_re_mesh.weightReductionLog = None
 			batchScope["success"] = failCount == 0
+		if weightReductions:
+			showMessageBox("\n".join(blender_re_mesh.getWeightReductionLines(weightReductions)),title = "Mesh Export Warning", icon = "INFO")
 		if failCount != 0:
 			message = f"{failCount}/{len(exportItemList)} files failed to export. See the system console for details. (Window > Toggle System Console)"
 			if failures:
@@ -611,6 +620,7 @@ class WM_OT_REBatchExporter(Operator):
 						normalizeWeights = getattr(exportItem, "normalizeWeights", True),
 						limitTotal = getattr(exportItem, "limitTotal", False),
 						limitTotalCount = weightLimit,
+						materialWeightLimits = getattr(exportItem, "materialWeightLimits", "MATERIAL"),
 						re4SkinWeights = getattr(exportItem, "re4SkinWeights", "AUTO"),
 						shapeKeyExportMode = getattr(exportItem, "shapeKeyExportMode", "KEEPNORMALS_SURFACE"),
 						rotate90 = exportItem.rotate90,
@@ -812,6 +822,7 @@ class WM_OT_REBatchExporter(Operator):
 					limitRow = row.row(align=True)
 					limitRow.enabled = item.limitTotal
 					limitRow.prop(item,"limitTotalCount")
+					box.prop(item, "materialWeightLimits")
 					box.prop(item,"normalizeWeights")
 					box.prop(item, "rotate90")
 					box.prop(item, "useBlenderMaterialName")

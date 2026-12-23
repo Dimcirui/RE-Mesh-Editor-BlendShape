@@ -17,7 +17,8 @@ from .file_re_mdf import gameNameMDFVersionDict
 from .blender_re_mesh_mdf import importMDF
 from .re_mdf_presets import reloadPresets
 from .re_mdf_param_profiles import profileForMaterial
-from ..mesh.mmtr_weight_limits import getMMTRWeightLimit
+from ..i18n import T
+from ..mesh.mmtr_weight_limits import forgetLookups,getMMTRWeightLimit,getMaterialNativesRoot
 from .re_mdf_live_preview import STRUCTURAL_PROPS,propertyValues,updatePropertyNode,requestLivePreviewUpdate
 
 
@@ -142,9 +143,18 @@ def getMaterialObjectName(prefix, materialObj):
 	#"Material 00 (Jacket_Mat) - 4wt": weights per vertex the MMTR reads, left out when unknown.
 	#Only the text in the brackets is the material name (reindexMaterials reads it back).
 	reMDFMaterial = materialObj.re_mdf_material
-	limit = getMMTRWeightLimit(getMaterialGameName(materialObj), reMDFMaterial.mmtrPath)
+	limit = getMMTRWeightLimit(getMaterialGameName(materialObj), reMDFMaterial.mmtrPath, getMaterialNativesRoot(materialObj))
 	suffix = f" - {limit}wt" if limit is not None else ""
 	return f"{prefix} ({reMDFMaterial.materialName}){suffix}"
+
+def refreshWeightLabels():
+	#Search the MMTR files again and rename the MDF material objects to match
+	forgetLookups()
+	materials = [obj for obj in bpy.data.objects if obj.get("~TYPE") == "RE_MDF_MATERIAL"]
+	for obj in materials:
+		if "(" in obj.name:
+			obj.name = getMaterialObjectName(obj.name.split("(",1)[0].rstrip(), obj)
+	return materials
 
 def update_materialName(self, context):
 	parentObj = self.id_data
@@ -730,6 +740,17 @@ def getShaderTypeItems(self, context):
 		_shaderTypeItemCache[key] = items
 	return items
 
+_weightLimitItemCache = {}#Blender needs the item lists of dynamic enums kept alive
+def getWeightLimitItems(self, context):
+	language = T("Automatic")
+	if language not in _weightLimitItemCache:
+		_weightLimitItemCache[language] = [
+			("AUTO",T("Automatic"),T("Keep as many weights as the MMTR reads. No limit when the MMTR is unknown"),0),
+			("NONE",T("No Limit"),T("Export all weights the mesh format can hold"),1),
+			("MANUAL",T("Manual"),T("Set the number of weights yourself"),2),
+		]
+	return _weightLimitItemCache[language]
+
 class MDFMaterialPropertyGroup(bpy.types.PropertyGroup):
 	gameName:StringProperty()
 	
@@ -753,6 +774,19 @@ class MDFMaterialPropertyGroup(bpy.types.PropertyGroup):
 		description="The Blender material that corresponds to this MDF material. Any changes made to supported MDF properties will reflect on the Blender material.\nIf a linked material is not set, it will be set automatically once an MDF property is changed",
         type=bpy.types.Material,
     )
+	#Used by the mesh export, not stored in the MDF file
+	weightLimitMode: EnumProperty(
+		name="Weight Limit",
+		description="How many weights per vertex the mesh export keeps on this material. Only the exported mesh is changed. The mesh export can override this setting",
+		items=getWeightLimitItems,
+		)
+	weightLimitCount: IntProperty(
+		name="Max Weights",
+		description="Weights per vertex to keep on this material",
+		default=4,
+		min=1,
+		max=16,
+		)
 	flags:PointerProperty(type = MDFFlagsPropertyGroup)
 	propertyList_items: CollectionProperty(type=MDFPropPropertyGroup)
 	propertyList_index: IntProperty(name="")

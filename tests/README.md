@@ -37,7 +37,8 @@ normalization, the Wilds normal-group byte mapping and game version tables.
   key names longer than Blender's 63 bytes kept through import and export.
 - `test_re4_skin_weights_blender.py`: RE4 export with 6 and 12 weights over 320
   bones, layout kept on reimport, weight limits, batch options, weights written
-  largest first, warnings from the template weight table.
+  largest first, weight counts read from MMTR files, template weight table and
+  warnings, refresh button, weights limited per material.
 - `test_export_reliability_blender.py`: export cleanup on success and failure,
   atomic writes, operator failure reports, multi-file import, batch export
   per-item options, UV validation (exported maps only, reference maps,

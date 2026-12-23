@@ -11,6 +11,7 @@ from .blender_re_mesh_mdf import importMDF
 from .blender_nodes_re_mdf import setMHWildsMaterialAnimation,getMHWildsMaterialAnimation,upgradeMHWildsTimeNodeGroup,bindMHWildsTimeToScene
 from ..blender_utils import showErrorMessageBox
 from .file_re_mdf import getMDFVersionToGameName
+from .re_mdf_propertyGroups import refreshWeightLabels
 from .re_mdf_presets import saveAsPreset,readPresetJSON
 from .ui_re_mdf_panels import tag_redraw
 from ..gen_functions import openFolder
@@ -48,6 +49,17 @@ class WM_OT_ReindexMaterials(Operator):
 	def execute(self, context):
 		reindexMaterials(bpy.context.scene.re_mdf_toolpanel.mdfCollection)
 		self.report({"INFO"},"Reindexed materials.")
+		return {'FINISHED'}
+
+class WM_OT_RefreshWeightLimits(Operator):
+	bl_label = "Refresh Weight Limits"
+	bl_description = "Read the MMTR files of all MDF materials again and update the weights shown in their names. Files are searched in the folder of the imported MDF, the Mod Directory, the Chunk Paths and the packages next to the first two"
+	bl_idname = "re_mdf.refresh_weight_limits"
+
+	def execute(self, context):
+		materials = refreshWeightLabels()
+		tag_redraw(context)
+		self.report({"INFO"},f"Updated the weight limits of {len(materials)} materials.")
 		return {'FINISHED'}
 
 class WM_OT_AddPresetMaterial(Operator):

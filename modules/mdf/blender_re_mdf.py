@@ -5,6 +5,7 @@ from ..blender_utils import showMessageBox,showErrorMessageBox
 from ..gen_functions import textColors,raiseWarning,splitNativesPath,getAdjacentFileVersion,splitInt64,concatInt
 from .file_re_mdf import MDF_LAYOUT_ONIWOTS,readMDF,writeMDF,MDFFile,Material,TextureBinding,Property,gameNameMDFVersionDict,getMDFVersionToGameName,MMTRSData,GPBFEntry,MDFFlags,MDFFlagsB
 from .ui_re_mdf_panels import tag_redraw
+from ..mesh.mmtr_weight_limits import NATIVES_ROOT_KEY,forgetLookups
 
 MDFGameNameConflictDict = set(["RE2","RE2RT","DD2","RE9"])
 
@@ -244,10 +245,12 @@ def importMDFFile(filePath,parentCollection = None):
 		mdfVersion = 45
 	#headerObj = createEmpty("MDF_HEADER ("+os.path.split(filePath)[1]+")",[("~TYPE","RE_MDF_HEADER"),("unknHeaderValue",mdfFile.Header.version),("MDFVersion",os.path.splitext(filePath)[1].split(".")[1])],None,"MDFData")
 	mdfCollection = createMDFCollection(mdfFileName,parentCollection)
+	forgetLookups()
 	bpy.context.scene["REMeshLastImportedMDFVersion"] = mdfVersion
 	try:
 			split = splitNativesPath(filePath)
 			if split != None:
+				mdfCollection[NATIVES_ROOT_KEY] = split[0]#The MMTRs of the mod are looked up here
 				assetPath = os.path.splitext(split[1])[0].replace(os.sep,"/")
 				mdfCollection["~ASSETPATH"] = assetPath#Used to determine where to export automatically
 	except:

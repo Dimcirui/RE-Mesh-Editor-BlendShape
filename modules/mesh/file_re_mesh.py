@@ -81,14 +81,14 @@ SIX_WEIGHT_GAMES = frozenset([
 	])
 
 #Skin weight layouts of an RE4 mesh -> skinWeightCount in the LOD header.
-#The byte is two via.render.SkinWeightCount values (low 3 bits, next 3 bits):
-#0 = 4, 1 = 6, 2 = 8, 3 = 12 weights. Vanilla RE4 only uses 18 (8/8); 9 is what
-#SF6 writes for 6 weights. RE4's computeSkinning.sdf reads all four layouts, 6 and
+#The low 3 bits are via.render.SkinWeightCount: 0 = 4, 1 = 6, 2 = 8, 3 = 12 weights.
+#The upper bits are a serializer tag the games ignore (RE4 0x10, SF6 0x08; from REasy,
+#file_handlers/mesh/mesh_file.py). Vanilla RE4 only uses 18. RE4's computeSkinning.sdf reads all four layouts, 6 and
 #12 weights with 10-bit bone indices. 6 and 12 weights not tested in game.
 RE4_SKIN_WEIGHT_COUNTS = {
 	"8WT":18,
-	"6WT":9,
-	"12WT":27,
+	"6WT":17,
+	"12WT":19,
 	}
 
 def getRE4SkinWeightLayout(skinWeightCount):

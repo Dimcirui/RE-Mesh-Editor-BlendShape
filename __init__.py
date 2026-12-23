@@ -38,6 +38,8 @@ bl_info = {
 # follow the RE4/Wilds convention, so tools must not apply their own RE9 correction.
 # re4_skin_weights: RE4 exportfile takes re4SkinWeights AUTO / 8WT / 6WT / 12WT; imports
 # record a 6 / 12 weight layout as collection["~RE4_SKIN_WEIGHTS"], which AUTO follows.
+# material_weight_limits: exportfile takes materialWeightLimits MATERIAL / AUTO / NONE;
+# MDF materials have re_mdf_material.weightLimitMode AUTO / NONE / MANUAL and weightLimitCount.
 REME_FEATURES = {
 	"wilds_blendshape_export": 2,
 	"re4_blendshape_export": 2,
@@ -49,6 +51,7 @@ REME_FEATURES = {
 	"wilds_material_animation": 1,
 	"re9_bone_axes": 1,
 	"re4_skin_weights": 1,
+	"material_weight_limits": 1,
 }
 
 import bpy
@@ -126,6 +129,7 @@ from .modules.mdf.re_mdf_propertyGroups import (
 from .modules.mdf.re_mdf_operators import (
 	WM_OT_NewMDFHeader,
 	WM_OT_ReindexMaterials,
+	WM_OT_RefreshWeightLimits,
 	WM_OT_AddPresetMaterial,
 	WM_OT_SavePreset,
 	WM_OT_OpenPresetFolder,
@@ -1176,6 +1180,15 @@ class ExportREMesh(Operator, ExportHelper):
 	   default = 8,
 	   min = 1,
 	   max = 32)
+	materialWeightLimits : EnumProperty(
+	   name = "Material Weight Limits",
+	   description = "Limit the weights per vertex to what each material reads. The smallest weights are removed from the exported mesh and the rest is scaled up; the mesh in Blender is not changed. Needs the MDF collection of the mesh",
+	   items = [
+			("MATERIAL", "Follow Material Settings", "Use the Weight Limit setting of each MDF material"),
+			("AUTO", "Automatic", "Limit every material to the weights its MMTR reads, whatever its own setting is. Materials with an unknown MMTR are not limited"),
+			("NONE", "No Limit", "Export all weights the mesh format can hold"),
+	   ],
+	   default = "MATERIAL")
 	normalizeWeights : BoolProperty(
 	   name = "Normalize Weights",
 	   description = "Normalize each set of vertex weights to 1.0 automatically/on export.",
@@ -1250,6 +1263,8 @@ class ExportREMesh(Operator, ExportHelper):
 		savedCollection = bpy.data.collections.get(self.targetCollection)
 		if savedCollection is not None and savedCollection.get("BatchExport_re4SkinWeights") in ("AUTO", "8WT", "6WT", "12WT"):
 			self.re4SkinWeights = savedCollection["BatchExport_re4SkinWeights"]
+		if savedCollection is not None and savedCollection.get("BatchExport_materialWeightLimits") in ("MATERIAL", "AUTO", "NONE"):
+			self.materialWeightLimits = savedCollection["BatchExport_materialWeightLimits"]
 		context.window_manager.fileselect_add(self)
 		return {'RUNNING_MODAL'}
 	def draw(self, context):
@@ -1300,6 +1315,8 @@ class ExportREMesh(Operator, ExportHelper):
 		limitRow = row4.row(align=True)
 		limitRow.enabled = self.limitTotal
 		limitRow.prop(self,"limitTotalCount", text="Max Weights")
+		layout.label(text = "Material Weight Limits:")
+		layout.prop(self, "materialWeightLimits", text = "")
 		row5 = layout.row()
 		row5.prop(self,"normalizeWeights")
 		if self.filename_ext in (".241111606", ".221108797", ".260209350", ".2109148288", ".250925211"):
@@ -1355,6 +1372,7 @@ class ExportREMesh(Operator, ExportHelper):
 			"splitLoopVertices": self.splitLoopVertices,
 			"limitTotal": self.limitTotal,
 			"limitTotalCount": self.limitTotalCount,
+			"materialWeightLimits": self.materialWeightLimits,
 			"normalizeWeights": self.normalizeWeights,
 			"preserveMaterialTable": self.preserveMaterialTable,
 			# AUTO: the game recorded on the mesh collection at import decides
@@ -1387,6 +1405,7 @@ class ExportREMesh(Operator, ExportHelper):
 				bpy.data.collections[self.targetCollection]["BatchExport_limitTotal"] = self.limitTotal
 				bpy.data.collections[self.targetCollection]["BatchExport_limitTotalCount"] = self.limitTotalCount
 				bpy.data.collections[self.targetCollection]["BatchExport_normalizeWeights"] = self.normalizeWeights
+				bpy.data.collections[self.targetCollection]["BatchExport_materialWeightLimits"] = self.materialWeightLimits
 				bpy.data.collections[self.targetCollection]["BatchExport_autoSolveRepeatedUVs"] = self.autoSolveRepeatedUVs
 				bpy.data.collections[self.targetCollection]["BatchExport_shapeKeyExportMode"] = self.shapeKeyExportMode
 				bpy.data.collections[self.targetCollection]["BatchExport_rotate90"] = self.rotate90
@@ -1911,6 +1930,7 @@ classes = [
 	#operators
 	WM_OT_NewMDFHeader,
 	WM_OT_ReindexMaterials,
+	WM_OT_RefreshWeightLimits,
 	WM_OT_AddPresetMaterial,
 	WM_OT_SavePreset,
 	WM_OT_OpenPresetFolder,

@@ -20,7 +20,7 @@ import json
 from .export_resources import owned_export_resources, track_object, track_mesh, track_armature, temporary_collection, unpin_shape_keys
 from .operation_progress import tracked_operation, stage as progress_stage
 from .material_table import KEY as MATERIAL_TABLE_KEY, decode_table, preserve_table
-from .mmtr_weight_limits import getMaterialMMTRPaths, getMaterialWeightWarnings
+from .mmtr_weight_limits import forgetLookups, getEightWeightHint, getMaterialMMTRPaths, getMaterialWeightLimits, getMaterialWeightWarnings
 # Mesh collection property: "MHWA" when the imported Wilds mesh is from
 # Monster Hunter Wilds: Ascendance (Demo)
 WILDS_GAME_KEY = "~WILDS_GAME"
@@ -40,6 +40,7 @@ from ..sfur.blender_re_sfur import importSFurFile,findSFurPathFromMeshPath
 from .re_mesh_export_errors import addErrorToDict,printErrorDict,showREMeshErrorWindow,errorInfoDict
 from ..gen_functions import splitNativesPath,raiseWarning
 from ..blender_utils import showErrorMessageBox,showMessageBox
+from ..i18n import T
 from ..hashing.mmh3.pymmh3 import hashUTF8
 import time
 import zlib
@@ -88,6 +89,19 @@ def getMeshWeightLimits(gameName, re4SkinWeights="8WT"):
 	# DD2's 16 total slots are two separate 8-weight arrays.
 	maxTotalWeights = baseWeights * 2 if gameName in EXTENDED_WEIGHT_GAME_NAMES or gameName == "DD2" else baseWeights
 	return (baseWeights, maxTotalWeights, maxWeightedBones)
+
+weightReductionLog = None#A list while a batch export runs: it collects the reports and shows one popup at the end
+
+def getWeightReductionLines(reductions):
+	"""Popup text for (material name, limit, reduced vertices, all vertices) entries."""
+	SHOWN = 12
+	lines = [T("Weights were limited to match the materials:")]
+	for materialName, limit, reduced, total in reductions[:SHOWN]:
+		lines.append(T("{material}: at most {limit} weights, {reduced} of {total} vertices reduced").format(
+			material = materialName, limit = limit, reduced = reduced, total = total))
+	if len(reductions) > SHOWN:
+		lines.append(T("{count} more materials, see the system console").format(count = len(reductions) - SHOWN))
+	return lines
 
 def getRE4CollectionSkinWeights(collectionName):
 	collection = bpy.data.collections.get(collectionName)
@@ -1977,6 +1991,7 @@ def exportREMeshFile(filePath,options):
 			if re4SkinWeights == "12WT":
 				EXTENDED_WEIGHT_GAMES.add("RE4")
 	materialWeightUsage = {}#material name -> {weights per vertex: vertex count}
+	materialWeightReductions = {}#material name -> vertices that had more weights than its limit
 	padWithLastWeightIndex = True if gameName == "PRAG" or gameName == "MHS3" or gameName == "ONIWOTS" or gameName == "RE9" else False
 	errorInfoDict["ExtendedMaxWeightsPerVertexExceeded"] = f"""Extended Max Weights Per Vertex Exceeded On Sub Mesh
 A vertex has more the maximum of {maxWeightsPerVertexExtended} weights assigned to it.
@@ -2005,6 +2020,8 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 		print(f"Target collection: {targetCollection.name}")
 		bpy.context.scene["REMeshLastExportedCollection"] = targetCollection.name
 		
+	forgetLookups()#Templates may have been rebuilt since the last export
+	materialWeightLimits = getMaterialWeightLimits(gameName, targetCollection, options.get("materialWeightLimits", "MATERIAL"))
 	#print(targetCollection)
 	
 	# Validated up front so a missing/invalid table fails before any work is done
@@ -2685,6 +2702,13 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 						order = sorted(range(len(weightList)), key=weightList.__getitem__, reverse=True)
 						weightList = [weightList[i] for i in order]
 						weightIndicesList = [weightIndicesList[i] for i in order]
+						materialWeightLimit = materialWeightLimits.get(materialName)
+						if materialWeightLimit is not None and len(weightList) > materialWeightLimit:
+							#The kept weights take over the share of the dropped ones
+							scale = sum(weightList) / sum(weightList[:materialWeightLimit])
+							weightList = [weight * scale for weight in weightList[:materialWeightLimit]]
+							weightIndicesList = weightIndicesList[:materialWeightLimit]
+							materialWeightReductions[materialName] = materialWeightReductions.get(materialName, 0) + 1
 						if padWithLastWeightIndex:
 							paddingValue = weightIndicesList[-1]
 					materialWeights = materialWeightUsage.setdefault(materialName, {})
@@ -3240,8 +3264,12 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 		if newMaterials:
 			raiseWarning("New material slots appended; update the matching MDF: " + ", ".join(newMaterials))
 			showWarningMessage = True
+	weightReductions = [(name, materialWeightLimits[name], count, sum(materialWeightUsage[name].values())) for name, count in materialWeightReductions.items()]
+	materialMMTRPaths = getMaterialMMTRPaths(targetCollection)
+	for name, limit, reduced, total in weightReductions:
+		raiseWarning(f"{name}: limited to {limit} weights per vertex. The smallest weights of {reduced} of {total} vertices were removed." + getEightWeightHint(gameName, *materialMMTRPaths.get(name, ("", ""))))
 	for message, serious in getMaterialWeightWarnings(
-		gameName, getMaterialMMTRPaths(targetCollection), materialWeightUsage, tenBitRE4=re4SkinWeights != "8WT"
+		gameName, materialMMTRPaths, materialWeightUsage, tenBitRE4=re4SkinWeights != "8WT"
 	):
 		raiseWarning(message)
 		showWarningMessage = showWarningMessage or serious
@@ -3303,8 +3331,16 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 	print(f"Materials ({str(len(parsedMesh.materialNameList))}):")
 	for materialName in parsedMesh.materialNameList:
 		print(materialName)
-	if showWarningMessage and not bpy.app.background:
-		showMessageBox("Warnings occured during export. Check Window > Toggle System Console for details.",title = "Mesh Export Warning", icon = "ERROR")
+	popupLines = []
+	if weightReductions:
+		if weightReductionLog is None:
+			popupLines += getWeightReductionLines(weightReductions)
+		else:
+			weightReductionLog.extend(weightReductions)
+	if showWarningMessage:
+		popupLines.append("Warnings occured during export. Check Window > Toggle System Console for details.")
+	if popupLines and not bpy.app.background:
+		showMessageBox("\n".join(popupLines),title = "Mesh Export Warning", icon = "ERROR" if showWarningMessage else "INFO")
 	print("\033[92m__________________________________\nRE Mesh export finished.\033[0m")
 	return True	
 	

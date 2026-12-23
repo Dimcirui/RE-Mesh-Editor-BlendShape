@@ -13,7 +13,8 @@ def showMessageBox(message = "", title = "Message Box", icon = 'INFO'):
 		return
 
 	def draw(self, context):
-		self.layout.label(text = message)
+		for line in message.split("\n"):
+			self.layout.label(text = line)
 
 	bpy.context.window_manager.popup_menu(draw, title = title, icon = icon)
 	
