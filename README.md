@@ -31,11 +31,16 @@ feature list, documentation and credits.
 | Game | Import | Export | Notes |
 |---|---|---|---|
 | Monster Hunter Wilds | yes | yes |  |
-| Monster Hunter Rise: Sunbreak | yes | yes |  |
+| Monster Hunter Rise: Sunbreak | yes | yes | Optional compact targets for single-LOD exports |
 | Resident Evil 4 Remake | yes | yes |  |
 | Onimusha: Way of the Sword | yes | yes |  |
 | Resident Evil Requiem (RE9) | yes | yes |  |
 
+- **Rise: Compact Rise targets (experimental)** is off by default. For a single exported LOD
+  it can split shape data into up to three disjoint ranges of whole submeshes. Original channel
+  indices and empty keys are kept. A key affecting separate ranges may have an extra channel
+  of the same name at the end. Use this option only with drivers that update every matching
+  channel (tested with Shape Key System). Multiple LODs use the regular layout.
 - Shape key names longer than Blender's 63-byte limit keep their full game name through import
   and export (game constraints bind channels by name).
 - Which shape keys are exported:
