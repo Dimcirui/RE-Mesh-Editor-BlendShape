@@ -75,9 +75,20 @@ def _parseMHRSBBlendShapes(reMesh, lodIndex, lodGroup, buffer, scatterDeltas):
 		),
 		default=0,
 	)
-	for targetIndex, target in enumerate(
-		blendData.blendTargetList[:int(blendData.targetCount)]
-	):
+	targets = blendData.blendTargetList[:int(blendData.targetCount)]
+	# Rise compact bodies store a zero in every target's third field.
+	# Their channel names still follow the serialized order within this LOD.
+	sequential = (
+		len(bodies) == 1 and len(targets) > 1
+		and all(t.blendSSIndex == 0 for t in targets)
+		and sum(t.blendShapeNum for t in targets) == len(reMesh.blendShapeNameRemapList)
+		and all(
+			a.subMeshVertexStartIndex + a.vertCount <= b.subMeshVertexStartIndex
+			for a, b in zip(targets, targets[1:])
+		)
+	)
+	nextChannel = 0
+	for targetIndex, target in enumerate(targets):
 		vertCount = int(target.vertCount)
 		channelCount = int(target.blendShapeNum)
 		size = vertCount * channelCount * rowBytes
@@ -102,7 +113,7 @@ def _parseMHRSBBlendShapes(reMesh, lodIndex, lodGroup, buffer, scatterDeltas):
 				True,
 			)
 		for channelIndex in range(channelCount):
-			remapIndex = int(target.blendSSIndex) + channelIndex
+			remapIndex = (nextChannel if sequential else int(target.blendSSIndex)) + channelIndex
 			if remapIndex >= len(reMesh.blendShapeNameRemapList):
 				continue
 			rawNameIndex = reMesh.blendShapeNameRemapList[remapIndex]
@@ -114,6 +125,7 @@ def _parseMHRSBBlendShapes(reMesh, lodIndex, lodGroup, buffer, scatterDeltas):
 				lodBase + int(target.subMeshVertexStartIndex),
 				decoded[channelIndex * vertCount:(channelIndex + 1) * vertCount].copy(),
 			)
+		nextChannel += channelCount
 
 
 SIX_WEIGHT_MESH_VERSIONS = frozenset([

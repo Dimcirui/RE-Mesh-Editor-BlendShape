@@ -19,6 +19,10 @@ props; survey 2026-10-12):
   the shape's int8 normal, as in Wilds' keep-normals layout;
 - the payload follows the vertex elements, its start in the vertexElementSize
   / unkn1 shorts, bodies back to back, each shape-major.
+
+The compact layout (riseCompact, LOD0 only) splits body 0 into up to three
+targets over disjoint ranges of whole submeshes. A key used by separate ranges
+repeats its name in an extra channel after the original ones.
 """
 
 import numpy as np
@@ -125,6 +129,149 @@ def _build_body(lod, parsed_to_mesh_info, keep_normals, channel_order=None):
 	return body, rows, [channel[0] for channel in channels]
 
 
+def _disjoint_groups(active, count, stride, allow_alias, name_limit=32767, alias_cost=None):
+	"""Split whole submeshes, keeping physical slots 0..count-1 in order.
+
+	Consider at most three targets. Only the last can repeat an earlier key.
+	Append those same-name channels after the original slots so their
+	indices stay stable for existing presets.
+	"""
+	if not active:
+		return []
+	begin, end = active[0][0], active[-1][1]
+	best = [(begin, end, list(range(count)))]
+	best_cost = (end - begin) * count * stride + 48
+	# Each target costs 16 bytes for the record and 32 for its AABB.
+	# For each possible tail, the channels in the prefix must all precede
+	# tail-only keys. Split the prefix once more only at a clean boundary.
+	# Count the submeshes still using each key in the tail. Prefix
+	# maxima and a backwards range minimum avoid rescanning submeshes.
+	remaining = [0] * count
+	for _, _, hits in active:
+		for key in hits:
+			remaining[key] += 1
+	prefix = set()
+	prefix_end = [0]
+	minimum = [min(hits) for _, _, hits in active]
+	for k in range(1, len(active)):
+		for key in active[k - 1][2]:
+			prefix.add(key)
+			remaining[key] -= 1
+		cut = max(prefix) + 1
+		prefix_end.append(cut)
+		if cut >= count or any(remaining[i] and i not in prefix for i in range(cut)):
+			continue
+		repeat = sorted(i for i in prefix if remaining[i])
+		if (repeat and not allow_alias) or count + len(repeat) > name_limit:
+			continue
+		extra = sum(alias_cost[i] for i in repeat) if alias_cost else 0
+		tail_first = next((i for i in range(cut, count) if remaining[i]), count - 1)
+		last = active[k][0]
+		stop = active[k - 1][1]
+		right = count
+		for j in range(k - 1, -1, -1):
+			right = min(right, minimum[j])
+			left = prefix_end[j]
+			if left > right:
+				continue
+			start = active[j][0]
+			left_width = active[j - 1][1] - begin if j else 0
+			middle_width = stop - start
+			# Assign intervening empty keys to the narrower adjacent target.
+			mid = right if j and left_width < middle_width else left
+			border = tail_first if middle_width < end - last else cut
+			row_count = (
+				left_width * mid + middle_width * (border - mid)
+				+ (end - last) * (count - border + len(repeat))
+			)
+			cost = extra + (3 if j else 2) * 48 + row_count * stride
+			if cost < best_cost:
+				best_cost = cost
+				best = []
+				if j:
+					best.append((begin, active[j - 1][1], list(range(mid))))
+				best.append((start, stop, list(range(mid, border))))
+				best.append((last, end, list(range(border, count)) + repeat))
+	return best
+
+
+def _compact_body(lod, mapping, keep, name_limit=32767):
+	"""LOD0 body split into disjoint targets, as (body, row iterator, names).
+
+	None when no key moves the mesh; the regular body when submeshes share
+	vertices.
+	"""
+	parts = _lod_submeshes(lod, mapping)
+	if not parts:
+		return None
+	names = wilds._shape_names(parts)
+	origin = int(parts[0][1].vertexStartIndex)
+	end = 0
+	indices = {name: i for i, name in enumerate(names)}
+	active = []
+	peak = np.zeros(3, dtype=np.float32)
+	# Only inspect keys that exist on each submesh. Generate the payload
+	# one channel at a time to bound peak memory on large meshes.
+	for part, info, count in parts:
+		start = int(info.vertexStartIndex) - origin
+		if start < end:
+			# Shared vertex ranges cannot be assigned to disjoint targets.
+			return _build_body(lod, mapping, keep)
+		end = start + count
+		if keep:
+			base = wilds._base_normals(part, count)
+			ref = wilds._pack_normal_rows(base)
+		hits = set()
+		for name in wilds._shape_names([(part, info, count)]):
+			if name not in indices:
+				continue
+			delta = wilds._normalized_deltas(part, name, count)
+			maximum = np.max(np.abs(delta), axis=0)
+			peak = np.maximum(peak, maximum)
+			if not maximum.any():
+				if not keep:
+					continue
+				normal = wilds._shape_normals(part, name, base)
+				if np.array_equal(wilds._pack_normal_rows(normal), ref):
+					continue
+			hits.add(indices[name])
+		if hits:
+			active.append((start, end, hits))
+	if not np.any(peak > wilds.EDIT_DELTA_THRESHOLD):
+		return None
+	box = wilds._symmetric_aabb([peak])
+	stride = (8 if _packed_step(box) > PACKED_STEP_LIMIT else 4) + (4 if keep else 0)
+	# Budget the name pointer, remap, blendSS, UTF-8 string and padding.
+	costs = [32 + len(name.encode("utf8")) for name in names]
+	groups = _disjoint_groups(active, len(names), stride, True, name_limit, costs)
+	body = mesh_format.BlendShapeData()
+	body.targetCount = len(groups)
+	# Shared scale keeps packed zeros and quantization identical across targets.
+	body.aabbList = [box] * len(groups)
+	for start, end, slots in groups:
+		target = mesh_format.BlendTarget()
+		target.subMeshVertexStartIndex = start
+		target.vertCount = end - start
+		# Rise needs 0 on every target: with a cumulative index the
+		# later targets do not deform.
+		target.blendSSIndex = 0
+		target.blendShapeNum = len(slots)
+		body.blendTargetList.append(target)
+
+	def rows():
+		for start, end, slots in groups:
+			covered = [
+				item for item in parts
+				if start <= int(item[1].vertexStartIndex) - origin < end
+			]
+			for index in slots:
+				name = names[index]
+				_, channels = _lod_channels(covered, [name], keep)
+				_, delta, normal, _ = channels[0]
+				yield delta, normal
+	return body, rows(), [names[i] for _, _, slots in groups for i in slots]
+
+
 def _packed_step(aabb):
 	"""Largest quantization step of the 11/10/11 rows under this AABB."""
 	return max(
@@ -168,7 +315,14 @@ def build_mhrsb_blend_shape_plan(parsed_mesh, parsed_to_mesh_info):
 	keep_normals = wilds._keeps_normals(parsed_mesh=parsed_mesh)
 	# Empty channels are kept (vanilla m_hair020 ships two): dropping one
 	# would shift the index of every later channel.
-	built = _build_body(lods[0], parsed_to_mesh_info, keep_normals)
+	if getattr(parsed_mesh, "riseCompact", False) and len(lods) == 1:
+		# The signed 16-bit name count includes materials and bones.
+		skeleton = getattr(parsed_mesh, "skeleton", None)
+		reserved = len(getattr(parsed_mesh, "materialNameList", ()))
+		reserved += len(getattr(skeleton, "boneList", ()))
+		built = _compact_body(lods[0], parsed_to_mesh_info, keep_normals, 32767 - reserved)
+	else:
+		built = _build_body(lods[0], parsed_to_mesh_info, keep_normals)
 	if built is None:
 		return None
 	bodies = [built]
@@ -207,7 +361,7 @@ def build_mhrsb_blend_shape_plan(parsed_mesh, parsed_to_mesh_info):
 		body.typing = typing
 		target = body.blendTargetList[0]
 		if body_index == 0:
-			body.blendS = [-1, 0, 0]
+			body.blendS = [-1] * body.targetCount + [0] * (3 - body.targetCount)
 			body.blendSSList = [-1] * len(names)
 			target.deltaOffset = LOD0_TARGET_TAG
 		else:
@@ -216,6 +370,8 @@ def build_mhrsb_blend_shape_plan(parsed_mesh, parsed_to_mesh_info):
 			body.blendSSList = list(range(len(names)))
 			target.deltaOffset = LOD_TARGET_TAG
 			remap_names.extend(_lod_name(name, body_index) for name in names)
+		for extra in body.blendTargetList[1:]:
+			extra.deltaOffset = target.deltaOffset
 		payload.extend(_pack_body(body, rows))
 		header.blendShapeList.append(body)
 	header.count = len(header.blendShapeList)

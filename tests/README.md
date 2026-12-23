@@ -7,10 +7,14 @@ from the addon folder.
 
 ```
 python tests/test_meshfix_weight_codec.py
+python tests/test_rise_compact.py
 ```
 
 Weight buffer packing (six-weight, Wilds/Onimusha 8+4 extended), weight
 normalization, the Wilds normal-group byte mapping and game version tables.
+
+The Rise test covers compact target selection, channel order, normal and delta
+rows, import and fallback to the regular layout.
 
 ## Blender (background mode)
 

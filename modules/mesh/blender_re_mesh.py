@@ -2042,6 +2042,8 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 		from .mhwilds_blendshape import set_export_mode
 		selectedBlendShapeMode = int(options.get("blendShapeExportMode", -1))
 		set_export_mode(parsedMesh, selectedBlendShapeMode)
+		if gameName == "MHRSB":
+			parsedMesh.riseCompact = meshVersion == 2109148288 and options.get("riseCompact", False)
 		print(
 			f"Blendshape export mode: {selectedBlendShapeMode}; "
 			f"exportShapeKeys={blendShapeExportEnabled}"

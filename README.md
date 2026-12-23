@@ -36,6 +36,12 @@ feature list, documentation and credits.
 | Onimusha: Way of the Sword | yes | yes |  |
 | Resident Evil Requiem (RE9) | yes | yes |  |
 
+- **Compact Shape Key Data** (MH Rise export, off by default) makes files smaller when shape keys
+  move separate parts of the mesh, e.g. a face and a body: shape data is split into up to three
+  ranges of whole submeshes. Channel order and empty keys are kept. A key that moves separate
+  ranges may get a second channel of the same name at the end, so the driver must set every
+  channel with that name, as Shape Key System does. Exports with several LODs use the regular
+  layout.
 - Shape key names longer than Blender's 63-byte limit keep their full game name through import
   and export (game constraints bind channels by name).
 - Which shape keys are exported:
