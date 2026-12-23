@@ -57,6 +57,7 @@ TEXT = {
 
 	# MDF material panels
 	"Material": "材质",
+	"{count} weights": "权重总限值{count}",
 	"Property Count": "参数数量",
 	"Texture Binding Count": "贴图绑定数量",
 	"Index Count": "索引数量",

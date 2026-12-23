@@ -1,5 +1,5 @@
 import numpy as np
-from .file_re_mesh import Matrix4x4,AABB,Sphere,CompressedSixWeightIndices
+from .file_re_mesh import Matrix4x4,AABB,Sphere,CompressedSixWeightIndices,getRE4SkinWeightLayout
 
 #MESH VERSIONS
 VERSION_SF6 = 230110883
@@ -1228,6 +1228,7 @@ class ParsedREMesh:
 		self.bufferHasColor = False
 		self.bufferHasIntFaces = False
 		self.bufferHasExtraWeight = False#Doubled weight buffer, used in MH Wilds
+		self.re4SkinWeights = "8WT"
 		self.bufferHasSecondaryWeight = False#DD2 shapekeys
 		self.mhwildsCanonicalTableProfile = []
 	
@@ -1312,6 +1313,10 @@ class ParsedREMesh:
 				tags.add("ONIWOTS")
 			if reMesh.meshVersion in EIGHT_FOUR_EXTENDED_WEIGHT_MESH_VERSIONS:
 				tags.add("EightFourExtendedWeight")
+			if reMesh.meshVersion == VERSION_RE4 and reMesh.lodHeader != None:
+				self.re4SkinWeights = getRE4SkinWeightLayout(reMesh.lodHeader.skinWeightCount)
+				if self.re4SkinWeights != "8WT":
+					tags.update(("SixWeightCompressed","EightFourExtendedWeight"))
 			if reMesh.meshVersion in BLEND_SHAPE_MESH_VERSIONS:
 				tags.add("MHWILDS")
 			if reMesh.meshVersion == VERSION_RE9:

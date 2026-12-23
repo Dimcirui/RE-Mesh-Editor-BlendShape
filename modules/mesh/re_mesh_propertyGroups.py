@@ -12,7 +12,7 @@ from bpy.props import (StringProperty,
 					   )
 
 
-def getBatchMeshWeightLimitDefault(path):
+def getBatchMeshWeightLimitDefault(path, re4SkinWeights="8WT"):
 	"""Use the destination game's total weight slots, or eight for an unknown path."""
 	from .blender_re_mesh import getMeshWeightLimits
 	from .file_re_mesh import meshFileVersionToGameNameDict
@@ -21,7 +21,13 @@ def getBatchMeshWeightLimitDefault(path):
 	except (TypeError, ValueError):
 		return 8
 	game = meshFileVersionToGameNameDict.get(version)
-	return getMeshWeightLimits(game)[1] if game is not None else 8
+	return getMeshWeightLimits(game, re4SkinWeights)[1] if game is not None else 8
+
+
+def getItemRE4SkinWeights(item):
+	from .blender_re_mesh import getRE4CollectionSkinWeights
+	layout = getattr(item, "re4SkinWeights", "AUTO")
+	return getRE4CollectionSkinWeights(getattr(item, "name", "")) if layout == "AUTO" else layout
 
 
 def setBatchMeshWeightLimit(item, value, explicit=False):
@@ -34,12 +40,17 @@ def setBatchMeshWeightLimit(item, value, explicit=False):
 def getBatchMeshWeightLimit(item):
 	# Fresh items may be supplied with only a destination path.
 	if hasattr(item, "is_property_set") and not item.is_property_set("limitTotalCount"):
-		return getBatchMeshWeightLimitDefault(item.path)
-	return getattr(item, "limitTotalCount", getBatchMeshWeightLimitDefault(item.path))
+		return getBatchMeshWeightLimitDefault(item.path, getItemRE4SkinWeights(item))
+	return getattr(item, "limitTotalCount", getBatchMeshWeightLimitDefault(item.path, getItemRE4SkinWeights(item)))
 
 
 def update_batchWeightLimit(self, _context):
 	self.batchWeightLimitExplicit = True
+
+
+def update_re4SkinWeights(self, _context):
+	if not self.batchWeightLimitExplicit:
+		setBatchMeshWeightLimit(self, getBatchMeshWeightLimitDefault(self.path, getItemRE4SkinWeights(self)))
 
 
 def update_relPathToAbs(self,context):
@@ -54,7 +65,7 @@ def update_relPathToAbs(self,context):
 	else:
 		self.invalid = False
 	if self.exportType == "MESH" and not self.batchWeightLimitExplicit:
-		setBatchMeshWeightLimit(self, getBatchMeshWeightLimitDefault(self.path))
+		setBatchMeshWeightLimit(self, getBatchMeshWeightLimitDefault(self.path, getItemRE4SkinWeights(self)))
 class ExporterNodePropertyGroup(bpy.types.PropertyGroup):
 	name: StringProperty(
         name="",
@@ -164,6 +175,18 @@ class ExporterNodePropertyGroup(bpy.types.PropertyGroup):
 	   name = "Preserve Original Material Table",
 	   description = "Keep the original material slot order of the imported mesh, including unused slots. New materials are appended at the end with a warning. Requires a mesh imported with this version of the addon",
 	   default = False)
+	# Mirrors ExportREMesh.re4SkinWeights in __init__.py; keep the two in sync.
+	re4SkinWeights : EnumProperty(
+		name = "Skin Weights",
+		description = "RE4 only. Skin weight layout of the exported mesh. The material's MMTR must read the same layout, otherwise the mesh deforms wrongly",
+		items = [
+			("AUTO", "Same as Imported Mesh", "Use the layout of the imported mesh. Meshes made in Blender export with 8 weights"),
+			("8WT", "8 Weights, 256 Bones", "Layout of every vanilla RE4 mesh"),
+			("6WT", "6 Weights, 1024 Bones", "10-bit bone indices, as in Street Fighter 6. Needs an MMTR that unpacks them"),
+			("12WT", "12 Weights, 1024 Bones", "10-bit bone indices and a second weight buffer, as in Monster Hunter Wilds. Needs an MMTR that reads both"),
+		],
+		default = "AUTO",
+		update = update_re4SkinWeights)
 	# Mirrors ExportREMesh.shapeKeyExportMode in __init__.py; keep the two in sync.
 	shapeKeyExportMode : EnumProperty(
 		name = "Export Shapekeys?",

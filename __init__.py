@@ -36,6 +36,8 @@ bl_info = {
 # armature.data["REMeshBoneAxes"] = "RE9" and per-bone bone["reAxisCorrection"]
 # (3x3 C, row-major, file rotation = Blender rotation @ C). Their Blender axes
 # follow the RE4/Wilds convention, so tools must not apply their own RE9 correction.
+# re4_skin_weights: RE4 exportfile takes re4SkinWeights AUTO / 8WT / 6WT / 12WT; imports
+# record a 6 / 12 weight layout as collection["~RE4_SKIN_WEIGHTS"], which AUTO follows.
 REME_FEATURES = {
 	"wilds_blendshape_export": 2,
 	"re4_blendshape_export": 2,
@@ -46,6 +48,7 @@ REME_FEATURES = {
 	"surface_turn_export": 1,
 	"wilds_material_animation": 1,
 	"re9_bone_axes": 1,
+	"re4_skin_weights": 1,
 }
 
 import bpy
@@ -60,7 +63,7 @@ from .modules.gen_functions import textColors,raiseWarning,getFolderSize,formatB
 from .modules.blender_utils import operator_exists
 #mesh
 from .modules.mesh.file_re_mesh import meshFileVersionToGameNameDict
-from .modules.mesh.blender_re_mesh import importREMeshFile,exportREMeshFile,getMeshWeightLimits
+from .modules.mesh.blender_re_mesh import importREMeshFile,exportREMeshFile,getMeshWeightLimits,getRE4CollectionSkinWeights
 from .modules.mesh.operation_progress import operation_scope
 from .modules.mesh.re_mesh_propertyGroups import (
 	ExporterNodePropertyGroup,
@@ -1050,16 +1053,19 @@ def update_targetMeshCollection(self,context):
 		#print(browserSpace.params.filename)
 		if ".mesh" in self.targetCollection:
 			browserSpace.params.filename = self.targetCollection.split(".mesh")[0]+".mesh" + self.filename_ext
-def getMeshExportDefaultWeightLimit(filenameExt):
+def getMeshExportDefaultWeightLimit(filenameExt, re4SkinWeights="8WT"):
 	try:
 		meshVersion = int(str(filenameExt).replace(".", ""))
 	except:
 		return 8
 	gameName = meshFileVersionToGameNameDict.get(meshVersion)
-	return getMeshWeightLimits(gameName)[1]
+	return getMeshWeightLimits(gameName, re4SkinWeights)[1]
 
 def updateMeshExportWeightLimit(self, context):
-	self.limitTotalCount = getMeshExportDefaultWeightLimit(self.filename_ext)
+	re4SkinWeights = self.re4SkinWeights
+	if re4SkinWeights == "AUTO":
+		re4SkinWeights = getRE4CollectionSkinWeights(self.targetCollection)
+	self.limitTotalCount = getMeshExportDefaultWeightLimit(self.filename_ext, re4SkinWeights)
 
 class ExportREMesh(Operator, ExportHelper):
 	'''Export RE Engine Mesh File'''
@@ -1085,6 +1091,18 @@ class ExportREMesh(Operator, ExportHelper):
 			("MHWA", "Monster Hunter Wilds: Ascendance (Demo)", "Monster Hunter Wilds: Ascendance (Demo) mesh, with the demo's longer file header"),
 		],
 		default = "AUTO",
+		options = {"SKIP_SAVE"})
+	re4SkinWeights : EnumProperty(
+		name = "Skin Weights",
+		description = "RE4 only. Skin weight layout of the exported mesh. The material's MMTR must read the same layout, otherwise the mesh deforms wrongly",
+		items = [
+			("AUTO", "Same as Imported Mesh", "Use the layout of the imported mesh. Meshes made in Blender export with 8 weights"),
+			("8WT", "8 Weights, 256 Bones", "Layout of every vanilla RE4 mesh"),
+			("6WT", "6 Weights, 1024 Bones", "10-bit bone indices, as in Street Fighter 6. Needs an MMTR that unpacks them"),
+			("12WT", "12 Weights, 1024 Bones", "10-bit bone indices and a second weight buffer, as in Monster Hunter Wilds. Needs an MMTR that reads both"),
+		],
+		default = "AUTO",
+		update = updateMeshExportWeightLimit,
 		options = {"SKIP_SAVE"})
 	targetCollection: bpy.props.StringProperty(
 		name="",
@@ -1229,6 +1247,9 @@ class ExportREMesh(Operator, ExportHelper):
 					self.filepath = prevCollection.split(".mesh")[0]+".mesh" + self.filename_ext
 
 			
+		savedCollection = bpy.data.collections.get(self.targetCollection)
+		if savedCollection is not None and savedCollection.get("BatchExport_re4SkinWeights") in ("AUTO", "8WT", "6WT", "12WT"):
+			self.re4SkinWeights = savedCollection["BatchExport_re4SkinWeights"]
 		context.window_manager.fileselect_add(self)
 		return {'RUNNING_MODAL'}
 	def draw(self, context):
@@ -1237,6 +1258,9 @@ class ExportREMesh(Operator, ExportHelper):
 		layout.prop(self, "filename_ext")
 		if self.filename_ext == ".241111606":
 			layout.prop(self, "wildsGame", text = "")
+		if self.filename_ext == ".221108797":
+			layout.label(text = "Skin Weights:")
+			layout.prop(self, "re4SkinWeights", text = "")
 		layout.label(text = "Mesh Collection:")
 		layout.prop_search(self, "targetCollection",bpy.data,"collections",icon = "COLLECTION_COLOR_01")
 		
@@ -1334,6 +1358,7 @@ class ExportREMesh(Operator, ExportHelper):
 			"normalizeWeights": self.normalizeWeights,
 			"preserveMaterialTable": self.preserveMaterialTable,
 			# AUTO: the game recorded on the mesh collection at import decides
+			"re4SkinWeights": self.re4SkinWeights,
 			"wildsGame": None if self.wildsGame == "AUTO" else self.wildsGame,
 		}
 		editorVersion = ".".join(str(part) for part in bl_info["version"])
@@ -1370,6 +1395,7 @@ class ExportREMesh(Operator, ExportHelper):
 				bpy.data.collections[self.targetCollection]["BatchExport_preserveBoneMatrices"] = self.preserveBoneMatrices
 				bpy.data.collections[self.targetCollection]["BatchExport_exportBoundingBoxes"] = self.exportBoundingBoxes
 				bpy.data.collections[self.targetCollection]["BatchExport_preserveMaterialTable"] = self.preserveMaterialTable
+				bpy.data.collections[self.targetCollection]["BatchExport_re4SkinWeights"] = self.re4SkinWeights
 		else:
 			self.report({"ERROR"},"RE Mesh export failed. See Window > Toggle System Console for info on how to fix it.")
 			return {"CANCELLED"}

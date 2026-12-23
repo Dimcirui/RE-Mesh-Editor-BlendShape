@@ -249,12 +249,12 @@ Reconsider the life choices that led you to decide to try to export a mesh with 
 """,
 
 "MaxWeightsPerVertexExceeded":"""Max Weights Per Vertex Exceeded On Sub Mesh
-A vertex has more the maximum of 8 (or 6 for SF6) weights assigned to it.
+A vertex has more the maximum of 8 (or 6 for SF6 and RE4 6 weight meshes) weights assigned to it.
 	
 HOW TO FIX:
 _______________
 	
-Limit total weights to 8 in weight paint mode and normalize all weights from the Weights menu.
+Limit total weights to 8 (or 6) in weight paint mode and normalize all weights from the Weights menu.
 
 OR
 
@@ -323,12 +323,14 @@ _______________
 Add a new vertex group and weight it to a bone on the armature in weight paint mode.
 """,
 "MaxWeightedBonesExceeded":"""Max Weighted Bones Exceeded
-The mesh exceeded the limit of 256 bones with weights assigned to them.
+The mesh exceeded the limit of 256 bones (1024 for 6 and 12 weight meshes) with weights assigned to them.
 	
 HOW TO FIX:
 _______________
 	
 Reduce the amount of chain bones on the armature.
+
+RE4 only: set Skin Weights to 6 or 12 in the export options. The material's MMTR must support that layout.
 """,
 "InvalidWeights":"""Invalid Weighting
 A submesh contains invalid weights and can't be exported.

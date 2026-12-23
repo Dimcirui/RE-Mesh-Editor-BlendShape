@@ -294,6 +294,7 @@ def importMDFFile(filePath,parentCollection = None):
 #MDF EXPORT
 
 def reindexMaterials(mdfCollection):
+	from .re_mdf_propertyGroups import getMaterialObjectName#Imported here, the property groups import this module indirectly
 	
 	if mdfCollection != None:
 		
@@ -307,7 +308,7 @@ def reindexMaterials(mdfCollection):
 					objMaterialName = obj.name.rsplit("(",1)[1].split(")")[0]
 					if objMaterialName != obj.re_mdf_material.materialName:
 						obj.re_mdf_material.materialName = objMaterialName
-				obj.name = "Material "+str(currentIndex).zfill(2)+ " ("+obj.re_mdf_material.materialName+")"
+				obj.name = getMaterialObjectName("Material "+str(currentIndex).zfill(2), obj)
 				currentIndex += 1
 def MDFErrorCheck(collectionName):
 	print("\nChecking for problems with MDF structure...")

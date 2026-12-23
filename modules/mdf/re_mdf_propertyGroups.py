@@ -17,6 +17,7 @@ from .file_re_mdf import gameNameMDFVersionDict
 from .blender_re_mesh_mdf import importMDF
 from .re_mdf_presets import reloadPresets
 from .re_mdf_param_profiles import profileForMaterial
+from ..mesh.mmtr_weight_limits import getMMTRWeightLimit
 from .re_mdf_live_preview import STRUCTURAL_PROPS,propertyValues,updatePropertyNode,requestLivePreviewUpdate
 
 
@@ -137,18 +138,29 @@ def update_textureDirectoryRelPathToAbs(self,context):
 def update_listFilter(self, context):
 	context.area.tag_redraw()
 	
+def getMaterialObjectName(prefix, materialObj):
+	#"Material 00 (Jacket_Mat) - 4wt": weights per vertex the MMTR reads, left out when unknown.
+	#Only the text in the brackets is the material name (reindexMaterials reads it back).
+	reMDFMaterial = materialObj.re_mdf_material
+	limit = getMMTRWeightLimit(getMaterialGameName(materialObj), reMDFMaterial.mmtrPath)
+	suffix = f" - {limit}wt" if limit is not None else ""
+	return f"{prefix} ({reMDFMaterial.materialName}){suffix}"
+
 def update_materialName(self, context):
 	parentObj = self.id_data
 	try:
 		#print(parentObj)
 		if parentObj != None:
 			split = parentObj.name.split("(",1)
-			if len(split) == 2:
-				parentObj.name = f"{split[0]}({self.materialName})"
-			else:
-				parentObj.name =f"Material 00 ({self.materialName})"
+			prefix = split[0].rstrip() if len(split) == 2 else "Material 00"
+			parentObj.name = getMaterialObjectName(prefix, parentObj)
 	except:
 		pass
+
+def update_mmtrPath(self, context):
+	parentObj = self.id_data
+	if parentObj.get("~TYPE") == "RE_MDF_MATERIAL" and "(" in parentObj.name:
+		update_materialName(self, context)
 
 def getMaterialGameName(materialObj):
 	gameName = materialObj.re_mdf_material.gameName if materialObj != None else ""
@@ -729,6 +741,7 @@ class MDFMaterialPropertyGroup(bpy.types.PropertyGroup):
 	mmtrPath: StringProperty(
 		name = "Master Material Path",
 		description="Do not change this unless you know what you're doing",
+		update=update_mmtrPath,
 		)
 	shaderType: EnumProperty(
 		name="Material Shader Type",

@@ -20,9 +20,13 @@ import json
 from .export_resources import owned_export_resources, track_object, track_mesh, track_armature, temporary_collection, unpin_shape_keys
 from .operation_progress import tracked_operation, stage as progress_stage
 from .material_table import KEY as MATERIAL_TABLE_KEY, decode_table, preserve_table
+from .mmtr_weight_limits import getMaterialMMTRPaths, getMaterialWeightWarnings
 # Mesh collection property: "MHWA" when the imported Wilds mesh is from
 # Monster Hunter Wilds: Ascendance (Demo)
 WILDS_GAME_KEY = "~WILDS_GAME"
+# Mesh collection property: "6WT" / "12WT" when the RE4 mesh does not use the
+# vanilla 8-weight layout
+RE4_SKIN_WEIGHTS_KEY = "~RE4_SKIN_WEIGHTS"
 from . import re9_bone_axes
 from math import radians,floor,sqrt
 from mathutils import Vector,Matrix
@@ -72,7 +76,9 @@ def triangulateMesh(mesh):
 SIX_WEIGHT_GAME_NAMES = frozenset(("SF6", "MHWILDS", "PRAG", "MHS3", "ONIWOTS"))
 EXTENDED_WEIGHT_GAME_NAMES = frozenset(("MHWILDS", "PRAG", "MHS3", "ONIWOTS"))
 
-def getMeshWeightLimits(gameName):
+def getMeshWeightLimits(gameName, re4SkinWeights="8WT"):
+	if gameName == "RE4" and re4SkinWeights != "8WT":
+		return (6, 12 if re4SkinWeights == "12WT" else 6, 1024)
 	if gameName in SIX_WEIGHT_GAME_NAMES:
 		baseWeights = 6
 		maxWeightedBones = 1024
@@ -82,6 +88,10 @@ def getMeshWeightLimits(gameName):
 	# DD2's 16 total slots are two separate 8-weight arrays.
 	maxTotalWeights = baseWeights * 2 if gameName in EXTENDED_WEIGHT_GAME_NAMES or gameName == "DD2" else baseWeights
 	return (baseWeights, maxTotalWeights, maxWeightedBones)
+
+def getRE4CollectionSkinWeights(collectionName):
+	collection = bpy.data.collections.get(collectionName)
+	return collection.get(RE4_SKIN_WEIGHTS_KEY, "8WT") if collection is not None else "8WT"
 
 def limitTotalWeights(obj, limit, separateShapeKeyWeights=False, allowedGroupNames=None):
 	if obj is None or obj.type != "MESH" or len(obj.vertex_groups) == 0:
@@ -1602,6 +1612,10 @@ def importREMeshFile(filePath,options):
 			meshCollection[WILDS_GAME_KEY] = "MHWA"
 		elif WILDS_GAME_KEY in meshCollection:
 			del meshCollection[WILDS_GAME_KEY]
+		if parsedMesh.re4SkinWeights != "8WT":
+			meshCollection[RE4_SKIN_WEIGHTS_KEY] = parsedMesh.re4SkinWeights
+		elif RE4_SKIN_WEIGHTS_KEY in meshCollection:
+			del meshCollection[RE4_SKIN_WEIGHTS_KEY]
 		# Original slot order for the opt-in Preserve Original Material Table export option
 		meshCollection[MATERIAL_TABLE_KEY] = json.dumps(parsedMesh.materialNameList, ensure_ascii=False)
 		try:
@@ -1951,6 +1965,18 @@ def exportREMeshFile(filePath,options):
 		maxWeightsPerVertex = 6
 		maxWeightsPerVertexExtended = 12
 		maxWeightedBones = 1024
+	re4SkinWeights = "8WT"
+	if gameName == "RE4":
+		re4SkinWeights = options.get("re4SkinWeights") or "AUTO"
+		if re4SkinWeights == "AUTO":
+			re4SkinWeights = getRE4CollectionSkinWeights(options["targetCollection"])
+		if re4SkinWeights not in ("8WT", "6WT", "12WT"):
+			raise ValueError(f"Unknown RE4 skin weight layout: {re4SkinWeights}")
+		if re4SkinWeights != "8WT":
+			maxWeightsPerVertex, maxWeightsPerVertexExtended, maxWeightedBones = getMeshWeightLimits(gameName, re4SkinWeights)
+			if re4SkinWeights == "12WT":
+				EXTENDED_WEIGHT_GAMES.add("RE4")
+	materialWeightUsage = {}#material name -> {weights per vertex: vertex count}
 	padWithLastWeightIndex = True if gameName == "PRAG" or gameName == "MHS3" or gameName == "ONIWOTS" or gameName == "RE9" else False
 	errorInfoDict["ExtendedMaxWeightsPerVertexExceeded"] = f"""Extended Max Weights Per Vertex Exceeded On Sub Mesh
 A vertex has more the maximum of {maxWeightsPerVertexExtended} weights assigned to it.
@@ -2310,6 +2336,8 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 				print(f"Created temporary clone of {obj.name}: {cloneObj.name}")
 				if options.get("limitTotal", False):
 					limitTotalCount = max(1, min(32, int(options.get("limitTotalCount", maxWeightsPerVertexExtended))))
+					if re4SkinWeights != "8WT":
+						limitTotalCount = min(limitTotalCount, maxWeightsPerVertexExtended)
 					try:
 						allowedGroupNames = None
 						if armatureObj is not None:
@@ -2651,6 +2679,16 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 
 					if not weightList:
 						unweightedVertexIndices.add(vertex.index)
+
+					#Largest first, as in vanilla meshes: a material that reads fewer weights drops the last ones
+					if len(weightList) > 1:
+						order = sorted(range(len(weightList)), key=weightList.__getitem__, reverse=True)
+						weightList = [weightList[i] for i in order]
+						weightIndicesList = [weightIndicesList[i] for i in order]
+						if padWithLastWeightIndex:
+							paddingValue = weightIndicesList[-1]
+					materialWeights = materialWeightUsage.setdefault(materialName, {})
+					materialWeights[len(weightList)] = materialWeights.get(len(weightList), 0) + 1
 
 					if len(weightList) > maxWeightsPerVertex:
 						if gameName != "DD2":
@@ -3202,8 +3240,16 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 		if newMaterials:
 			raiseWarning("New material slots appended; update the matching MDF: " + ", ".join(newMaterials))
 			showWarningMessage = True
+	for message, serious in getMaterialWeightWarnings(
+		gameName, getMaterialMMTRPaths(targetCollection), materialWeightUsage, tenBitRE4=re4SkinWeights != "8WT"
+	):
+		raiseWarning(message)
+		showWarningMessage = showWarningMessage or serious
 	meshWriteStartTime = time.time()
 	progress_stage("Serializing mesh buffers", 90)
+	if re4SkinWeights == "12WT" and parsedMesh.bufferHasWeight:
+		#The header declares 12 weights, so the extra buffer is written even when no vertex needs it
+		parsedMesh.bufferHasExtraWeight = True
 	wildsGame = options.get("wildsGame")
 	if wildsGame is None:
 		wildsGame = targetCollection.get(WILDS_GAME_KEY, "MHWILDS") if targetCollection is not None else "MHWILDS"
@@ -3212,6 +3258,7 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 		meshVersion,
 		normalizeWeights=options.get("normalizeWeights", True),
 		wildsAscendance=wildsGame == "MHWA",
+		re4SkinWeights=re4SkinWeights,
 	)
 	if targetCollection != None:
 		reMesh.fileHeader.lodGroupNameHash = int(targetCollection.get("LODGroupNameHash","0"))

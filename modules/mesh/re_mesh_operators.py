@@ -15,7 +15,7 @@ from .blender_re_mesh import (solveRepeatedUVs, hasStaticNormals, setStaticNorma
 	STATIC_NORMALS_PROPERTY, IMPORTED_KEY_NORMALS_PROPERTY, DUMMY_SHAPEKEY_PREFIX)
 from .operation_progress import operation_scope
 from .re_mesh_propertyGroups import (ExporterNodePropertyGroup, MESH_UL_REExporterList,
-	getBatchMeshWeightLimitDefault, getBatchMeshWeightLimit, setBatchMeshWeightLimit)
+	getBatchMeshWeightLimitDefault, getItemRE4SkinWeights, getBatchMeshWeightLimit, setBatchMeshWeightLimit)
 from ..gen_functions import splitNativesPath
 from ..blender_utils import showErrorMessageBox
 
@@ -26,6 +26,7 @@ _BATCH_MESH_FIX_DEFAULTS = {
 	"splitLoopVertices": True,
 	"normalizeWeights": True,
 	"limitTotal": False,
+	"re4SkinWeights": "AUTO",  # before limitTotalCount: its default depends on the layout
 	"limitTotalCount": 8,
 	"shapeKeyExportMode": "KEEPNORMALS_SURFACE",
 	"preserveMaterialTable": False,
@@ -289,7 +290,7 @@ class WM_OT_LimitTotalNormalizeAll(Operator):
 		name="Weight Limit",
 		description="Apply Data to attribute.",
 		items=[ ("4", "4 Weights", "Safest option but potentially lower weight quality"),
-				("6", "6 Weights (SF6)", "Maximum amount of weights for SF6"),
+				("6", "6 Weights (SF6)", "Maximum amount of weights for SF6 and for RE4 meshes exported with 6 weights"),
 				("8", "8 Weights", ""),
 				("12", "12 Weights (MH Wilds or Newer)", "This is only supported in MH Wilds (and newer potentially)\nNote that some materials may not support 12 weights"),
 			   ],
@@ -462,7 +463,7 @@ def populateCollectionList(itemList,collection,recursionLevel,parentName):
 			item.exportType = "MESH"
 			for name, default in _BATCH_MESH_FIX_DEFAULTS.items():
 				if name == "limitTotalCount":
-					default = getBatchMeshWeightLimitDefault(item.path)
+					default = getBatchMeshWeightLimitDefault(item.path, getItemRE4SkinWeights(item))
 				try:
 					value = collection.get("BatchExport_" + name, default)
 					if name == "shapeKeyExportMode" and value == "MODE0":
@@ -511,7 +512,7 @@ def populateCollectionList(itemList,collection,recursionLevel,parentName):
 					print(f"Batch Export: Cannot auto determine path for {item.name}: {str(err)}")
 		if item.exportType == "MESH" and "BatchExport_limitTotalCount" not in collection:
 			# The auto-determined path decides the game's default weight limit.
-			setBatchMeshWeightLimit(item, getBatchMeshWeightLimitDefault(item.path))
+			setBatchMeshWeightLimit(item, getBatchMeshWeightLimitDefault(item.path, getItemRE4SkinWeights(item)))
 class WM_OT_REBatchExporter(Operator):
 	bl_label = "RE Batch Exporter"
 	bl_idname = "re_mesh.batch_exporter"
@@ -610,6 +611,7 @@ class WM_OT_REBatchExporter(Operator):
 						normalizeWeights = getattr(exportItem, "normalizeWeights", True),
 						limitTotal = getattr(exportItem, "limitTotal", False),
 						limitTotalCount = weightLimit,
+						re4SkinWeights = getattr(exportItem, "re4SkinWeights", "AUTO"),
 						shapeKeyExportMode = getattr(exportItem, "shapeKeyExportMode", "KEEPNORMALS_SURFACE"),
 						rotate90 = exportItem.rotate90,
 						useBlenderMaterialName = exportItem.useBlenderMaterialName,
@@ -800,6 +802,8 @@ class WM_OT_REBatchExporter(Operator):
 					box.prop(item, "exportAllLODs")
 					if item.path.endswith((".241111606", ".221108797", ".260209350", ".2109148288")):
 						box.prop(item, "shapeKeyExportMode")
+					if item.path.endswith(".221108797"):
+						box.prop(item, "re4SkinWeights")
 					box.prop(item,"autoSolveRepeatedUVs")
 					box.prop(item,"preserveSharpEdges")
 					box.prop(item,"splitLoopVertices")

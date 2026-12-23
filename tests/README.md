@@ -21,6 +21,7 @@ normalization, the Wilds normal-group byte mapping and game version tables.
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_imported_key_normals_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_re9_bone_axes_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_flag_layouts_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_re4_skin_weights_blender.py
 ```
 
 - `test_meshfix_blender.py`: rotated custom normals on import, DD2 secondary
@@ -34,6 +35,9 @@ normalization, the Wilds normal-group byte mapping and game version tables.
   channel, targets take contiguous channel ranges), MH Rise
   shape key export (both modes, empty channels kept), shape
   key names longer than Blender's 63 bytes kept through import and export.
+- `test_re4_skin_weights_blender.py`: RE4 export with 6 and 12 weights over 320
+  bones, layout kept on reimport, weight limits, batch options, weights written
+  largest first, warnings from the template weight table.
 - `test_export_reliability_blender.py`: export cleanup on success and failure,
   atomic writes, operator failure reports, multi-file import, batch export
   per-item options, UV validation (exported maps only, reference maps,

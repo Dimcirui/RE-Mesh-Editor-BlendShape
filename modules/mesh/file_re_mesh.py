@@ -80,6 +80,27 @@ SIX_WEIGHT_GAMES = frozenset([
 	VERSION_ONIWOTS,
 	])
 
+#Skin weight layouts of an RE4 mesh -> skinWeightCount in the LOD header.
+#The byte is two via.render.SkinWeightCount values (low 3 bits, next 3 bits):
+#0 = 4, 1 = 6, 2 = 8, 3 = 12 weights. Vanilla RE4 only uses 18 (8/8); 9 is what
+#SF6 writes for 6 weights. RE4's computeSkinning.sdf reads all four layouts, 6 and
+#12 weights with 10-bit bone indices. 6 and 12 weights not tested in game.
+RE4_SKIN_WEIGHT_COUNTS = {
+	"8WT":18,
+	"6WT":9,
+	"12WT":27,
+	}
+
+def getRE4SkinWeightLayout(skinWeightCount):
+	return {1:"6WT",3:"12WT"}.get(skinWeightCount & 7,"8WT")
+
+#Extended weights stored as 8 weights in the main buffer and 4 in the extra buffer
+EIGHT_FOUR_WEIGHT_VERSIONS = frozenset((
+	VERSION_MHWILDS,
+	VERSION_ONIWOTS,
+	VERSION_RE4,
+	))
+
 meshFileVersionToNewVersionDict = {
 	1808282334:VERSION_DMC5,
 	1808312334:VERSION_RE2,
@@ -2114,7 +2135,7 @@ def WriteToWeightBufferExtended(bufferStream,boneWeightsList,boneIndicesList,ext
 	
 	
 	
-	if version == VERSION_MHWILDS or version == VERSION_ONIWOTS:
+	if version in EIGHT_FOUR_WEIGHT_VERSIONS:
 		boneWeightsArray = np.asarray(boneWeightsList, dtype=np.float64)[:, :6]
 		extraBoneWeightsArray = np.asarray(extraBoneWeightsList, dtype=np.float64)[:, :6]
 		boneWeightsArray = np.hstack((boneWeightsArray,extraBoneWeightsArray))
@@ -2138,7 +2159,7 @@ def WriteToWeightBufferExtended(bufferStream,boneWeightsList,boneIndicesList,ext
 	
 	extraWeightArray = np.empty((len(extraBoneWeightsList)*2,8), dtype=np.dtype("<B"))
 	extraWeightArray[::2] = extraBoneIndicesArray
-	if version == VERSION_MHWILDS or version == VERSION_ONIWOTS:
+	if version in EIGHT_FOUR_WEIGHT_VERSIONS:
 		extraPhysicalWeights = np.zeros((len(extraBoneWeightsList),8), dtype=np.uint8)
 		extraPhysicalWeights[:,:4] = boneWeightsArray[:,8:12]
 		extraWeightArray[1::2] = extraPhysicalWeights
@@ -2206,7 +2227,7 @@ class sizeData:
 			
 		self.VERTEX_ELEMENT_SIZE = 8
 
-def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True,wildsAscendance=False):
+def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True,wildsAscendance=False,re4SkinWeights="8WT"):
 	print(f"Mesh Version:{meshVersion}")
 	version = meshFileVersionToNewVersionDict.get(meshVersion,getNearestRemapVersion(meshVersion))
 	print(f"Remapped Version:{version}")
@@ -2262,6 +2283,8 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True,wildsAscen
 			# skinning layout even though the 12-influence bytes are present.
 			reMesh.lodHeader.skinWeightCount = 27 if parsedMesh.bufferHasExtraWeight else 25
 			#print(f"Wilds V13 skinning header: extraWeight={int(bool(parsedMesh.bufferHasExtraWeight))}; skinWeightCount={reMesh.lodHeader.skinWeightCount}")
+		elif version == VERSION_RE4:
+			reMesh.lodHeader.skinWeightCount = RE4_SKIN_WEIGHT_COUNTS[re4SkinWeights]
 		elif version == VERSION_ONIWOTS:
 			reMesh.lodHeader.skinWeightCount = 27 if parsedMesh.bufferHasExtraWeight else 25
 		elif VERSION_PRAGDEMO <= version < VERSION_RE9:
@@ -2282,7 +2305,7 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True,wildsAscen
 		currentOffset = reMesh.lodHeader.offsetOffset + 8*reMesh.lodHeader.lodGroupCount + getPaddingAmount(reMesh.lodHeader.offsetOffset+(8*reMesh.lodHeader.lodGroupCount),16)
 		
 		#SF6 uses six weights with higher possible bone index values
-		isSixWeight = version in SIX_WEIGHT_GAMES
+		isSixWeight = version in SIX_WEIGHT_GAMES or (version == VERSION_RE4 and re4SkinWeights != "8WT")
 		
 		#Main Meshes
 		#TODO Move lod parsing into a function and call it for both main and shadow mesh
@@ -2382,7 +2405,7 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True,wildsAscen
 	if parsedMesh.shadowMeshLinkedLODList != []:
 		reMesh.fileHeader.shadowMeshGroupOffset = currentOffset
 		reMesh.shadowHeader = ShadowHeader()
-		reMesh.shadowHeader.skinWeightCount = 18
+		reMesh.shadowHeader.skinWeightCount = RE4_SKIN_WEIGHT_COUNTS[re4SkinWeights] if version == VERSION_RE4 else 18
 		reMesh.shadowHeader.lodGroupCount = len(parsedMesh.shadowMeshLinkedLODList)
 		reMesh.shadowHeader.materialCount = reMesh.lodHeader.materialCount
 		reMesh.shadowHeader.totalMeshCount = reMesh.lodHeader.totalMeshCount
