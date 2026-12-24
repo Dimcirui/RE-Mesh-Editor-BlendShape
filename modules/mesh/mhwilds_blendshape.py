@@ -897,16 +897,12 @@ def build_blend_shape_plan(
 				row_bytes,
 			):
 				target = mesh_format.BlendTarget()
-				# Vanilla: index of the first target with the same run set.
-				run_key = tuple(runs)
-				target.unkn0 = next(
-					(
-						index for index, other in enumerate(active_targets)
-						if getattr(other, "_mhwildsRunKey", None) == run_key
-					),
-					len(active_targets),
-				)
-				target._mhwildsRunKey = run_key
+				# Vanilla: index of the first target with the same global vertex
+				# runs, else its own index. Targets here never share vertices, so
+				# each has its own. `runs` are offsets into the group: comparing
+				# them would match different submeshes of equal size, and a wrongly
+				# reused index made RE9 write past a heap block (hang on load).
+				target.unkn0 = len(active_targets)
 				target.unkn2 = 1
 				# VBI0 is one global vertex namespace. Blend targets must use
 				# the same global starts as the MaterialSubdivision records.

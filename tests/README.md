@@ -36,7 +36,8 @@ rows, import and fallback to the regular layout.
   region targets with turned-normal rows, an error past the payload row limit),
   Onimusha WotS shape key export (Recalculate Normals and KEEPNORMALS), RE9
   shape key export (marker 1; a name shared by several submeshes takes one
-  channel, targets take contiguous channel ranges), MH Rise
+  channel, targets take contiguous channel ranges), target indices for
+  submeshes of equal size (RE9, Wilds, Onimusha), MH Rise
   shape key export (both modes, empty channels kept), shape
   key names longer than Blender's 63 bytes kept through import and export.
 - `test_re4_skin_weights_blender.py`: RE4 export with 6 and 12 weights over 320

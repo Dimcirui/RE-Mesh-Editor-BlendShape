@@ -357,6 +357,31 @@ def main():
 			obj.shape_key_remove(third)
 		print("PASS RE9 shape names shared by submeshes take one channel, zero rows fill a range", flush=True)
 
+		# Targets on different submeshes keep their own unkn0 even when their
+		# vertex counts are the same: RE9 has one target per submesh, Wilds and
+		# Onimusha one per viscon group.
+		extras = []
+		try:
+			for name in ("LOD_0_Group_0_Sub_1", "LOD_0_Group_1_Sub_0"):
+				extra = bpy.data.objects.new(name + "__MeshFixMaterial", data.copy())
+				seam_collection.objects.link(extra)
+				extras.append(extra)
+			for extension, target_count in (
+				("250925211", 3), ("241111606", 2), ("260209350", 2),
+			):
+				for mode in (1, -1):
+					index_output = Path(temporary) / ("index-mode" + str(mode) + ".mesh." + extension)
+					assert mesh_io.exportREMeshFile(str(index_output), dict(
+						options, exportBlendShapes=True, blendShapeExportMode=mode))
+					body = codec.readREMesh(str(index_output)).blendShapeHeader.blendShapeList[0]
+					active = body.blendTargetList[:body.targetCount]
+					target_indices = [target.unkn0 for target in active]
+					assert target_indices == list(range(target_count)), (extension, mode, target_indices)
+		finally:
+			for extra in extras:
+				bpy.data.objects.remove(extra)
+		print("PASS targets on submeshes with equal vertex counts keep their own index", flush=True)
+
 		# MH Rise: pre-SF6 target over the whole submesh, every channel kept
 		# (an empty one too), packed rows (+ normal words without recalculation)
 		still = obj.shape_key_add(name="Still", from_mix=False)
