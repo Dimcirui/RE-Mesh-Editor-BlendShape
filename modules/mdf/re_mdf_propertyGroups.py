@@ -352,12 +352,12 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	BaseTwoSideEnable: BoolProperty(
 		name = "BaseTwoSideEnable",
-		description="Draws both sides of the faces. Single-sided by default.\n双面显示，默认单面。",
+		description="Draws both sides of the faces. Single-sided by default. Check it first when new faces vanish from one side.\n双面显示，默认单面。新加的面从一侧看不见时先检查此项。",
 		update = update_IntFromFlags
 	)
 	BaseAlphaTestEnable: BoolProperty(
 		name = "BaseAlphaTestEnable",
-		description="Clips pixels by opacity against AlphaTest_Ref. Turn on together with AlphaTestEnable, and only on masters that support alpha test.\n按透明度与 AlphaTest_Ref 比较裁剪像素。与 AlphaTestEnable 一起开启，只对支持透明裁剪的模板开启。",
+		description="Clips pixels by opacity against AlphaTest_Ref, in shadows too. Turn on only on masters that support alpha test.\n按透明度与 AlphaTest_Ref 比较裁剪像素，阴影也一起裁剪。只对支持透明裁剪的模板开启。",
 		update = update_IntFromFlags
 		)
 	ShadowCastDisable: BoolProperty(
@@ -397,7 +397,7 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	TwoSideEnable: BoolProperty(
 		name = "TwoSideEnable",
-		description="Two-sided rendering. Check it first when new faces vanish from one side.\n双面渲染。新加的面从一侧看不见时先检查此项。",
+		description="Has no effect: the game sets it from BaseTwoSideEnable or ForcedTwoSideEnable when it loads the material. Change BaseTwoSideEnable instead.\n改了无效：游戏加载材质时按 BaseTwoSideEnable 或 ForcedTwoSideEnable 重新设置。请改 BaseTwoSideEnable。",
 		update = update_IntFromFlags
 		)
 	TransparentZPostPassEnable: BoolProperty(
@@ -426,12 +426,12 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	ForcedAlphaTestEnable: BoolProperty(
 		name = "ForcedAlphaTestEnable",
-		description="",
+		description="Has an effect only when AlphaMaskUsed is on.\n只在 AlphaMaskUsed 开启时有效。",
 		update = update_IntFromFlags
 		)
 	AlphaTestEnable: BoolProperty(
 		name = "AlphaTestEnable",
-		description="Alpha test. Turn on together with BaseAlphaTestEnable for clipped materials.\n透明裁剪。裁剪材质与 BaseAlphaTestEnable 一起开启。",
+		description="Has no effect: the game sets it from BaseAlphaTestEnable or ForcedAlphaTestEnable when it loads the material. Change BaseAlphaTestEnable instead.\n改了无效：游戏加载材质时按 BaseAlphaTestEnable 或 ForcedAlphaTestEnable 重新设置。请改 BaseAlphaTestEnable。",
 		update = update_IntFromFlags
 		)
 	SSSProfileUsed: BoolProperty(
@@ -483,7 +483,7 @@ class MDFFlagsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	ForcedAlphaTestEnableShadow: BoolProperty(
 		name = "ForcedAlphaTestEnableShadow",
-		description="*SF6 (version 31) or newer only",
+		description="*SF6 (version 31) or newer only\nHas an effect only when AlphaMaskUsed is on.\n只在 AlphaMaskUsed 开启时有效。",
 		update = update_IntFromFlags
 		)
 	TessellationZPrepassDisable: BoolProperty(

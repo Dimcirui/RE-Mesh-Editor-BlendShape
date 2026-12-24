@@ -268,6 +268,16 @@ def setMDFFlagField(value,field,fieldValue):
 	mask = ((1 << width) - 1) << bit
 	return (value & ~mask) | ((int(fieldValue) << bit) & mask)
 
+#The game sets these when it loads a material, whatever the file stores: TwoSideEnable from BaseTwoSideEnable or
+#ForcedTwoSideEnable, AlphaTestEnable from BaseAlphaTestEnable or ForcedAlphaTestEnable. From REasy's draw rules.
+MDF_RECOMPUTED_FLAGS = ("TwoSideEnable","AlphaTestEnable")
+#The game clears these on materials without AlphaMaskUsed.
+MDF_ALPHA_MASK_FLAGS = ("ForcedAlphaTestEnable","ForcedAlphaTestEnableShadow")
+
+def isMDFFlagIgnored(name,alphaMaskUsed):
+	#Whether the game ignores the stored value of a flag
+	return name in MDF_RECOMPUTED_FLAGS or (name in MDF_ALPHA_MASK_FLAGS and not alphaMaskUsed)
+
 class MDFFlagView():
 	#Named read access to a material's flags in the layout of its version. Names the version lacks read as 0.
 	def __init__(self,flagsInt,flagsBInt,version):

@@ -212,12 +212,14 @@ class OBJECT_PT_MDFFlagsPanel(Panel):
 		
 		#Only the flags this material's MDF version has, in bit order; flagsB fields start after a line
 		from .re_mdf_propertyGroups import getFlagsLayout#Imported here, the property groups import this module indirectly
+		from .file_re_mdf import isMDFFlagIgnored
 		for name,bit,width,signed in getFlagsLayout(flags):
 			if bit == 32:
 				col2.separator()
 				col2.separator(type = "LINE")
 			row = col2.row()
-			row.enabled = not name.startswith("reserved")#Unnamed bits, zero in vanilla files
+			#Grayed out: bits without a known meaning, and flags whose value the game ignores
+			row.enabled = not (name.startswith("reserved") or isMDFFlagIgnored(name,flags.AlphaMaskUsed))
 			prop(row, flags,name)
 
 

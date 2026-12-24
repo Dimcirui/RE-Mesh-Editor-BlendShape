@@ -38,6 +38,11 @@ for first,layout in mdf.MDF_FLAG_LAYOUTS:
     masks=[((1<<w)-1)<<b for _,b,w,_ in layout]
     check(f'v{first} fields do not overlap',sum(masks)==__import__('functools').reduce(lambda a,b:a|b,masks))
 
+#Flags whose stored value the game ignores
+check('recomputed flags are always ignored',all(mdf.isMDFFlagIgnored(n,used) for n in ('TwoSideEnable','AlphaTestEnable') for used in (False,True)))
+check('forced alpha test needs AlphaMaskUsed',all(mdf.isMDFFlagIgnored(n,False) and not mdf.isMDFFlagIgnored(n,True) for n in ('ForcedAlphaTestEnable','ForcedAlphaTestEnableShadow')))
+check('no other flag is ignored',{f[0] for _,l in mdf.MDF_FLAG_LAYOUTS for f in l if mdf.isMDFFlagIgnored(f[0],False)}=={'TwoSideEnable','AlphaTestEnable','ForcedAlphaTestEnable','ForcedAlphaTestEnableShadow'})
+
 #Shading types
 check('Wilds 6 is Transparent and blends',shading.shadingTypeName('MHWILDS',6)=='Transparent' and shading.isAlphaBlendShadingType('MHWILDS',6))
 check('RE4 14 ExpensiveTransparent blends, 12 GUIMesh does not',shading.isAlphaBlendShadingType('RE4',14) and not shading.isAlphaBlendShadingType('RE4',12))
@@ -63,6 +68,31 @@ m.flags.flagIntValue=(1<<9)|(1<<30)
 check('RE2 bit 9 shows as TessFactor',m.flags.TessFactor==2 and not m.flags.TwoSideEnable)
 m.flags.ShadowCastDisable=True
 check('RE2 unnamed bit 30 survives an edit',m.flags.flagIntValue==(1<<9)|(1<<30)|(1<<2),m.flags.flagIntValue)
+#The Flags panel grays them out
+class Layout:
+    def __init__(self,drawn=None):self.drawn={} if drawn is None else drawn;self.enabled=True
+    def prop(self,data,name,**kw):self.drawn[name]=self.enabled
+    def _child(self,*a,**kw):return Layout(self.drawn)
+    row=column=box=split=column_flow=grid_flow=_child
+    def label(self,**kw):pass
+    def separator(self,**kw):pass
+    def __getattr__(self,name):return self._child
+panels=importlib.import_module(installed.name+'.modules.mdf.ui_re_mdf_panels')
+def drawnFlags():
+    layout=Layout()
+    from types import SimpleNamespace
+    ctx=SimpleNamespace(active_object=obj,object=obj,scene=bpy.context.scene)
+    panels.OBJECT_PT_MDFFlagsPanel.draw(SimpleNamespace(layout=layout),ctx)
+    return layout.drawn
+m.gameName='RE4'
+m.flags.AlphaMaskUsed=False
+off=drawnFlags()
+m.flags.AlphaMaskUsed=True
+on=drawnFlags()
+RESERVED={'reserved0','reserved1','reserved2'}
+check('panel grays the ignored flags',{n for n,e in off.items() if not e}==RESERVED|{'TwoSideEnable','AlphaTestEnable','ForcedAlphaTestEnable','ForcedAlphaTestEnableShadow'},[n for n,e in off.items() if not e])
+check('AlphaMaskUsed enables the forced alpha test flags',{n for n,e in on.items() if not e}==RESERVED|{'TwoSideEnable','AlphaTestEnable'})
+m.gameName='RE2'
 m["shaderType"]=14
 check('RE2 enum names 14 by game',m.shaderType=='14')
 m.gameName='RE4'
