@@ -172,6 +172,17 @@ try:
         drivers=[d for d in (t.animation_data.drivers if t.animation_data else []) if d.data_path=='nodes["Backface Culling"].inputs[1].default_value']
         target=drivers[0].driver.variables[0].targets[0] if drivers else None
         check('the surface goes through the backface culling mix, driven by the material checkbox',source(out.inputs['Surface']).name=='Backface Culling Mix' and target is not None and target.id==material and target.data_path=='use_backface_culling')
+        #RE4 translucent materials of the Forward shading type (15)
+        def forward(name,mmtr,rough,props):
+            m=entry(name,mmtr,props,('BaseDielectricMap','AlphaTranslucentOcclusionCavityMap'));m.shaderType=15
+            m.flags.asInt32=next(v for v in (1<<b for b in range(32)) if mdf.MDFFlagView(v,0,32).values['RoughTransparentEnable']) if rough else 0;return m
+        f=mdf.MDFFile();f.fileVersion=32;f.materialList=[forward('Depth','RE4_lilToon2_TransparentDepth.mmtr',True,{'Alpha':(.5,)}),forward('Rough','Character_Enemy_RoughTransparent.mmtr',True,{'Alpha':(.5,)}),forward('Solid','Other_Forward.mmtr',False,{'Alpha':(.5,)})]
+        mats={m.materialName:bpy.data.materials.new(m.materialName) for m in f.materialList}
+        main.importMDF(f,mats,False,False,False,False,chunkPath='',gameName='RE4')
+        methods={n:(m.surface_render_method,m.use_transparency_overlap) for n,m in mats.items()}
+        check('RE4 Forward materials with RoughTransparentEnable are previewed blended, the depth writing one without overlap',methods=={'Depth':('BLENDED',False),'Rough':('BLENDED',True),'Solid':('DITHERED',True)},methods)
+        bsdf=next(n for n in mats['Depth'].node_tree.nodes if n.bl_idname=='ShaderNodeBsdfPrincipled')
+        check('RE4 translucent opacity is the ATOC red channel times Alpha',reaches(bsdf.inputs['Alpha'],mats['Depth'].node_tree.nodes['Alpha']) and reaches(bsdf.inputs['Alpha'],mats['Depth'].node_tree.nodes['AlphaTranslucentOcclusionCavityMap']))
         #Inverted hull outlines get culling even with the import option off; ordinary and concave meshes do not
         hullCol=bpy.data.collections.new('hull');scene.collection.children.link(hullCol)
         def shape(name,radius,flip=False,hemisphere=False):

@@ -4,7 +4,8 @@ mmtr_weight_limits.json lists the vanilla templates of RE4, RE9, MH Wilds and
 Onimusha WotS by weight count. Other templates, and mod files that replace a
 vanilla one, are read from disk (mmtr_reader.py): from the natives folder of the
 imported MDF, the mod directory, the chunk paths of the game and the packages
-next to the first two. A template that is neither listed nor found gives no answer.
+next to the first two. When the file of a mod template is not found, mmtr_mod_weights.json
+answers for the ones listed there. Otherwise the weights are unknown.
 
 A template reads the first N weights of a vertex and normalizes them again, or
 gives the last one the remainder, so the exporter writes weights largest first
@@ -57,6 +58,7 @@ class Template(NamedTuple):
 
 _table = None
 _extendedBones = None
+_modWeights = None
 _lookups = {}  # (game, template path, own natives folder) -> Template
 _files = {}  # file path -> (modification time, size, TemplateInfo)
 
@@ -75,6 +77,14 @@ def _loadExtendedBones():
 	if _extendedBones is None:
 		_extendedBones = _loadTable("mmtr_extended_bones.json")
 	return _extendedBones
+
+
+def _loadModWeights():
+	"""{game: {path of a mod template with byte bone indices: weights}}"""
+	global _modWeights
+	if _modWeights is None:
+		_modWeights = _loadTable("mmtr_mod_weights.json")
+	return _modWeights
 
 
 def _loadTable(name):
@@ -170,7 +180,8 @@ def _lookUp(gameName, relativePath, ownRoot):
 			return Template(weights, listed == info.weights and not mixed, mixed)
 	except OSError as error:
 		print(f"Could not read the master material {relativePath}: {error}")
-	return Template(next((count for count in (listed, extended, namedWeights) if count is not None), None), listed is not None, namedExtended)
+	modWeights = _loadModWeights().get(gameName, {}).get(relativePath)
+	return Template(next((count for count in (listed, extended, modWeights, namedWeights) if count is not None), None), listed is not None, namedExtended)
 
 
 def _find(gameName, mmtrPath, ownRoot=""):
@@ -185,6 +196,11 @@ def _find(gameName, mmtrPath, ownRoot=""):
 def getMMTRWeightLimit(gameName, mmtrPath, ownRoot=""):
 	"""Weights per vertex the template reads, or None when it is unknown."""
 	return _find(gameName, mmtrPath, ownRoot).weights
+
+
+def getMixedBoneWeights(weights):
+	"""Weights left on a vertex with 10-bit indices: each index word holds three of them instead of four bytes."""
+	return 3 if weights == 4 else 6
 
 
 def getMMTRWeightLabel(gameName, mmtrPath, ownRoot=""):

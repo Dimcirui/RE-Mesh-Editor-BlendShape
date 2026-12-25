@@ -7,7 +7,7 @@ from bpy.types import (Panel,
 					   PropertyGroup,
 					   )
 from .re_mdf_param_profiles import profileForMaterial,drawParamDetails,drawTextureDetails,text as profileText
-from ..mesh.mmtr_weight_limits import getMMTRWeightLabel,getMaterialNativesRoot
+from ..mesh.mmtr_weight_limits import getMMTRWeightLabel,getMaterialNativesRoot,getMixedBoneWeights
 
 
 def tag_redraw(context, space_type="PROPERTIES", region_type="WINDOW"):
@@ -163,9 +163,11 @@ class OBJECT_PT_MDFMaterialPanel(Panel):
 		col2 = split.column()
 		title = f"{re_mdf_material.gameName} {T('Material')}"
 		weightLimit,mixedBones = getMMTRWeightLabel(re_mdf_material.gameName, re_mdf_material.mmtrPath, getMaterialNativesRoot(obj))
-		if weightLimit is not None:
+		if weightLimit is not None and mixedBones:
+			title += " - " + T("{count} weights + {mixed} weights (1024 bones)").format(count = weightLimit, mixed = getMixedBoneWeights(weightLimit))
+		elif weightLimit is not None:
 			title += " - " + T("{count} weights").format(count = weightLimit)
-		if mixedBones:
+		elif mixedBones:
 			title += " - " + T("1024 bones")
 		row = col2.row()
 		row.label(text = title)

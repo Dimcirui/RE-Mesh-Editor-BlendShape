@@ -1,0 +1,18 @@
+{
+	"RE4": {
+		"4": [
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon2_transparentdepth.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_tights.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_transparent_blendalpha_animdissolve.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_transparent_blendalpha_dissolve.mmtr"
+		],
+		"8": [
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon2.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon2_animdissolve.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon2_dissolve.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon_animdissolve.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon_dissolve.mmtr"
+		]
+	}
+}

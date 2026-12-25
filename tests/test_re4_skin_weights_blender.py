@@ -329,6 +329,23 @@ def main(scratch):
 	check("mixed: an older file under a listed name does not count", label2(k10) == (8, False))
 	os.remove(os.path.join(root, *k10.split("/")) + ".221007879")
 
+	# Mod templates known without their file
+	pack = "_Chainsaw/MasterMaterial/Dimcirui/"
+	known = {name: limits._find("RE4", pack + name + ".mmtr") for name in ("RE4_lilToon2", "RE4_lilToon2_TransparentDepth", "RE4_lilToon2_Dissolve_ExtendBone", "RE4_Tights_ExtendBone")}
+	check("mod templates: weights known without the file, not vanilla", [tuple(t) for t in known.values()] == [(8, False, False), (4, False, False), (8, False, True), (4, False, True)], known)
+	write_template(pack + "RE4_lilToon2.mmtr", (4, 3))
+	limits.forgetLookups()
+	check("mod templates: the file decides over the list", limits._find("RE4", pack + "RE4_lilToon2.mmtr", root).weights == 4)
+	os.remove(os.path.join(root, *pack.split("/"), "RE4_lilToon2.mmtr.221007879"))
+	limits.forgetLookups()
+	check("mixed: labelled weights are what the exporter keeps", all(limits.getMixedBoneWeights(n) == len(fit(eight[:n], [300] + [1] * (n - 1), n)[0]) for n in (4, 8)))
+	savedPath, names = data.mmtrPath, []
+	for name in ("RE4_lilToon2_ExtendBone", "RE4_Tights_ExtendBone", "Unknown_ExtendBone"):
+		data.mmtrPath = pack + name + ".mmtr"
+		names.append(material.name)
+	data.mmtrPath = savedPath
+	check("mixed: object name shows both weight counts", names == [f"Material 00 (small) - {label}" for label in ("8wt + 6wt 1024 Bone", "4wt + 3wt 1024 Bone", "1024 Bone")], names)
+
 	def two_materials(name, highPath, lowPath):
 		"""320 bones: material 'high' uses all of them, material 'low' only the last 60."""
 		collection, rows = build(name, 6)
@@ -480,6 +497,9 @@ def main(scratch):
 	try:
 		titles = panel_title("ZH"), panel_title("EN")
 		check("panel title shows the weights", titles == ("RE4 材质 - 权重总限值8", "RE4 Material - 8 weights"), titles)
+		data.mmtrPath = pack + "RE4_Tights_ExtendBone.mmtr"
+		titles = panel_title("ZH"), panel_title("EN")
+		check("panel title shows both weight counts of mixed bone indices", titles == ("RE4 材质 - 权重总限值4 + 3（1024 骨）", "RE4 Material - 4 weights + 3 weights (1024 bones)"), titles)
 		data.mmtrPath = "mod/own.mmtr"
 		check("panel title without a known template", panel_title("EN") == "RE4 Material")
 	finally:

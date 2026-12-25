@@ -42,8 +42,8 @@ rows, import and fallback to the regular layout.
   key names longer than Blender's 63 bytes kept through import and export.
 - `test_re4_skin_weights_blender.py`: RE4 export with 6 and 12 weights over 320
   bones, layout kept on reimport, weight limits, batch options, weights written
-  largest first, weight counts read from MMTR files, template weight table and
-  warnings, refresh button, weights limited per material, mixed 8 and 10-bit
+  largest first, weight counts read from MMTR files, template weight tables
+  (vanilla and mod templates), weight labels and warnings, refresh button, weights limited per material, mixed 8 and 10-bit
   bone indices for up to 1024 bones.
 - `test_export_reliability_blender.py`: export cleanup on success and failure,
   atomic writes, operator failure reports, multi-file import, batch export

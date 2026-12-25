@@ -3,13 +3,22 @@
 		"4": [
 			"_chainsaw/mastermaterial/custom/funnyguyz/kuro/addon14r2/k10_foil.mmtr",
 			"_chainsaw/mastermaterial/custom/h10/91e56da8562c0648b7c6b37685cb8957c108184331c0b139190cdd0793bf790f.mmtr",
-			"_chainsaw/mastermaterial/custom/h10/a50680d843bd5fa009047a71025cae4f7e0280375bad0b9f55ce963f7e56a540.mmtr"
+			"_chainsaw/mastermaterial/custom/h10/a50680d843bd5fa009047a71025cae4f7e0280375bad0b9f55ce963f7e56a540.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_tights_extendbone.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_transparent_blendalpha_animdissolve_extendbone.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_transparent_blendalpha_dissolve_extendbone.mmtr"
 		],
 		"8": [
 			"_chainsaw/mastermaterial/custom/funnyguyz/kuro/addon14r2/k10_body.mmtr",
 			"_chainsaw/mastermaterial/custom/funnyguyz/kuro/addon14r2/k10_cloth.mmtr",
 			"_chainsaw/mastermaterial/custom/funnyguyz/kuro/addon14r2/k10_socks.mmtr",
-			"_chainsaw/mastermaterial/custom/funnyguyz/kuro/addon14r2/k10_trim.mmtr"
+			"_chainsaw/mastermaterial/custom/funnyguyz/kuro/addon14r2/k10_trim.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon2_animdissolve_extendbone.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon2_dissolve_extendbone.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon2_extendbone.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon_animdissolve_extendbone.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon_dissolve_extendbone.mmtr",
+			"_chainsaw/mastermaterial/dimcirui/re4_liltoon_extendbone.mmtr"
 		]
 	}
 }

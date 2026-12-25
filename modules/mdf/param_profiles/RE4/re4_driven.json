@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "re4_driven",
+  "dictionary": true,
+  "label": { "zh": "运行时写入的参数", "en": "Parameters written at run time" },
+  "source": "lil_toon_light_re4.lua、lil_toon_re4_2.hlsl 与 re4_dissolve.json",
+  "sections": [{ "id": "driven", "label": { "zh": "运行时写入", "en": "Written at run time" } }],
+  "groups": [
+    {
+      "id": "light_script", "section": "driven", "tier": "more", "label": { "zh": "光向脚本", "en": "Light direction script" },
+      "params": [
+        { "param": "LIL_Auto_LightDir", "kind": "vec", "label": { "zh": "主光方向", "en": "Main light direction" },
+          "labels": { "zh": ["X", "Y", "Z", "权重"], "en": ["X", "Y", "Z", "weight"] },
+          "note": { "zh": "指向光源的方向，由 lil_toon_light_re4.lua 每帧写入；mdf2 里的值只在脚本没有运行时使用", "en": "Direction towards the light, written every frame by lil_toon_light_re4.lua; the value in the mdf2 is used only when the script is not running" } }
+      ]
+    },
+    {
+      "id": "dissolve_progress", "section": "driven", "tier": "more", "label": { "zh": "溶解进度", "en": "Dissolve progress" },
+      "params": [
+        { "param": "Dissolve_Rate", "kind": "vec", "label": { "zh": "溶解进度", "en": "Dissolve progress" },
+          "labels": { "zh": ["主体", "部位 1", "部位 2", "反向"], "en": ["main", "part 1", "part 2", "reverse"] },
+          "note": { "zh": "0 = 完整，1 = 全部溶掉；反向为 1 时按相反的顺序溶解。由 AVM 的过渡写入，mdf2 里一般保持 0", "en": "0 = intact, 1 = fully dissolved; reverse 1 dissolves in the opposite order. Written by AVM's transitions, usually left at 0 in the mdf2" } }
+      ]
+    }
+  ]
+}

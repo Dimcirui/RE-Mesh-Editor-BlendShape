@@ -59,6 +59,7 @@ TEXT = {
 	"Material": "材质",
 	"{count} weights": "权重总限值{count}",
 	"1024 bones": "1024 骨",
+	"{count} weights + {mixed} weights (1024 bones)": "权重总限值{count} + {mixed}（1024 骨）",
 	"Automatic": "自动",
 	"Keep as many weights as the MMTR reads. No limit when the MMTR is unknown": "保留 MMTR 会读取的权重数。MMTR 未知时不限制",
 	"No Limit": "不限制",

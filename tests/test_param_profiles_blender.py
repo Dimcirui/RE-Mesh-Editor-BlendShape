@@ -116,6 +116,23 @@ def main():
 	assert vanilla.main["id"] == "auto_character_default" and "re4_common" not in [p["id"] for p in vanilla.profiles]
 	print("PASS RE4 texture slots are described", flush=True)
 
+	# the depth writing translucent lilToon template adds its own parameters and slots
+	depthOnly = ["UV_Tiling_Offset", "ShallowColor", "DeepColor", "OcclusionMap_UseSecondaryUV", "DeepColor_Grad", "Alpha",
+		"AlphaHiddenThreshold", "RoughTransparent_Blur", "Refraction", "VolumeBlend", "VolumeBlend_Grad", "FakeSphere_Intensity",
+		"FakeSphere_UseMeshNormal", "FakeSphereBaseAlphaMap_Intensity"]
+	lil = ["LIL_Auto_LightDir", "LIL_ShadowStrength", "BaseColor"]
+	depth = profiles.matchProfile("RE4", lil + depthOnly, "_Chainsaw/MasterMaterial/Dimcirui/RE4_lilToon2_TransparentDepth.mmtr")
+	assert [p["id"] for p in depth.profiles] == ["liltoon_v2", "liltoon_v2_transparent_depth", "re4_driven"], [p["id"] for p in depth.profiles]
+	for name in depthOnly:
+		assert [e[0]["id"] for e in depth.entries(name)] == ["liltoon_v2_transparent_depth"], name
+	assert depth.texture("AlphaTranslucentOcclusionCavityMap")["channels"][0]["label"]["en"].startswith("Opacity")
+	assert depth.texture("FakeSphereMap") and depth.texture("FakeSphereBaseAlphaMap")
+	assert "liltoon_v2_transparent_depth" not in [p["id"] for p in re4.profiles]
+	assert re4.texture("AlphaTranslucentOcclusionCavityMap")["channels"][0]["label"]["en"] == "Alpha test"
+	dissolve = profiles.matchProfile("RE4", lil + ["Dissolve_Rate", "Dissolve_Flag"])
+	assert "re4_dissolve" in [p["id"] for p in dissolve.profiles] and dissolve.entries("Dissolve_Rate") and dissolve.entries("LIL_Auto_LightDir")
+	print("PASS RE4 lilToon v2 templates are described", flush=True)
+
 	# names unknown to a game borrow meanings from the other games
 	re9 = profiles.matchProfile("RE9", ["ColorParam", "UnknownParam"])
 	assert re9 is not None and re9.entries("ColorParam") and not re9.entries("UnknownParam")

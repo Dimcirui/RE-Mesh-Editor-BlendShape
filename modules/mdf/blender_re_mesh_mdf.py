@@ -244,7 +244,7 @@ baseUVTilingList = set([#Node types that use UV_Tiling property
 
 from ..gen_functions import raiseWarning,getBit,wildCardFileSearch
 from .file_re_mdf import readMDF,getMDFVersionToGameName,MDFFlagView
-from .re_mdf_shading_types import isAlphaBlendShadingType
+from .re_mdf_shading_types import isAlphaBlendShadingType,shadingTypeName
 from ..tex.blender_re_tex import loadTex
 from .blender_nodes_re_mdf import addImageNode,addTextureNode,addPropertyNode,dynamicColorMixLayerNodeGroup,getBentNormalNodeGroup,getDualUVMappingNodeGroup,getMHWildsSkinMappingNodeGroup,getMHWildsDetailMapNodeGroup,addMHWildsFakeSphereNodes,addMHWildsColorLayerNodes,addMHWildsPanoramaNodes,addMHWildsDetailLayerNodes,addMHWildsFilmNodes,addMHWildsFixedAlphaNodes,mhWildsFilmActive,mhWildsTextureNeeded,addMHWildsBlendNormalNodes,addMHWildsEmissiveNodes,addMHWildsBaseUVNodes,addMHWildsAONodes,addMHWildsSecondaryUVBlendNodes,addMHWildsAlphaAdjustNodes,addMHWildsAlphaCoverageNodes
 from ..ddsconv.directx.texconv import Texconv, unload_texconv
@@ -718,6 +718,11 @@ def findInvertedHullMaterials(meshMaterialDict):
 			found.update(used)
 	return found
 
+def isRE4RoughTransparent(matInfo):
+	#Translucent materials of the Forward shading type, which is otherwise opaque
+	return (matInfo["gameName"] == "RE4" and shadingTypeName("RE4",matInfo["shaderType"]) == "Forward"
+		and matInfo["flags"].RoughTransparentEnable == 1 and "Alpha" in matInfo["mPropDict"])
+
 def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBackfaceCulling,reloadCachedTextures,chunkPath = "",gameName = None,arrangeNodes = False):
 	TEXTURE_CACHE_DIR = bpy.context.preferences.addons[ADDON_NAME].preferences.textureCachePath
 	USE_DDS = bpy.context.preferences.addons[ADDON_NAME].preferences.useDDS == True and bpy.app.version >= (4,2,0)
@@ -986,6 +991,11 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 					blenderMaterial.shadow_method = "NONE"
 			elif matInfo["mmtrName"] == "env_decal.mmtr":
 				matInfo["isAlphaBlend"] = True
+			elif isRE4RoughTransparent(matInfo):
+				matInfo["isAlphaBlend"] = True
+				#The material writes its own depth, the game draws only the nearest layer
+				if "transparentdepth" in matInfo["mmtrName"] and hasattr(blenderMaterial,"use_transparency_overlap"):
+					blenderMaterial.use_transparency_overlap = False
 			
 			
 			
