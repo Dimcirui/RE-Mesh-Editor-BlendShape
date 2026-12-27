@@ -25,6 +25,9 @@ rows, import and fallback to the regular layout.
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_imported_key_normals_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_re9_bone_axes_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_flag_layouts_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_param_profiles_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_template_hints_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_packed_masks_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_re4_skin_weights_blender.py
 ```
 

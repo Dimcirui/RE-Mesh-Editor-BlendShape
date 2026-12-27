@@ -1127,7 +1127,9 @@ def newNRMRNode (nodeTree,textureType,matInfo):
 	imageNode = nodeTree.nodes[textureType]
 	currentPos = [imageNode.location[0]+300,imageNode.location[1]]
 	
-	matInfo["normalNodeLayerGroup"].addMixLayer(imageNode.outputs["Color"])
+	from .blender_re_packed import normal_colour
+	colour = normal_colour(nodeTree, matInfo, imageNode) if textureType == "NormalRoughnessMap" else imageNode.outputs["Color"]
+	matInfo["normalNodeLayerGroup"].addMixLayer(colour)
 	matInfo["roughnessNodeLayerGroup"].addMixLayer(imageNode.outputs["Alpha"])
 	return imageNode
 def newNRMNode (nodeTree,textureType,matInfo):
@@ -3371,6 +3373,9 @@ def newCMASKNode (nodeTree,textureType,matInfo):
 		
 	return imageNode
 def newATOSNode (nodeTree,textureType,matInfo):
+	from .blender_re_packed import packed_mask
+	if packed_mask(nodeTree, textureType, matInfo):
+		return nodeTree.nodes[textureType]
 	imageNode = nodeTree.nodes[textureType]
 	currentPos = [imageNode.location[0]+300,imageNode.location[1]]
 	
@@ -3524,6 +3529,9 @@ def newOCTDNode (nodeTree,textureType,matInfo):
 	return imageNode
 
 def newSCOTNode (nodeTree,textureType,matInfo):
+	from .blender_re_packed import packed_mask
+	if packed_mask(nodeTree, textureType, matInfo):
+		return nodeTree.nodes[textureType]
 	imageNode = nodeTree.nodes[textureType]
 	currentPos = [imageNode.location[0]+300,imageNode.location[1]]
 	

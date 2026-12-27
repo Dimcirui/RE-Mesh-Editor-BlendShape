@@ -27,6 +27,9 @@ the meaning of each channel). Slots are looked up by texture type the same
 way: main and add-on profiles first, then dictionaries, then any other
 profile of any game.
 
+Template hints are scoped to the game and master path and stay out of the
+cross-game fallback pool.
+
 Profiles only annotate. Every parameter stays listed and editable, including
 the ones a profile leaves out or lists under "ignore".
 """
@@ -43,36 +46,41 @@ PROFILE_FORMAT = 1
 
 _profilesByGame = None
 _matchCache = {}
+_templateHints = {}
 
 _UI_TEXT = {
 	"zh": {
 		"profile": "参数含义",
+		"template": "材质说明",
+		"generic": "通用说明",
 		"uses_texture": "依赖贴图",
 		"range": "常用范围",
 		"hard_range": "数值上下限",
 		"advanced": "进阶",
 		"options": "选项",
 		"components": "分量",
-		"no_meaning": "这份映射没有写这个参数的含义",
+		"no_meaning": "作用未知。",
 		"color_rgb": "颜色 (RGB)",
 		"color_rgba": "颜色 (RGBA)",
 		"whole": "整个参数",
-		"texture_no_meaning": "这份映射没有写这个贴图槽的含义",
+		"texture_no_meaning": "用途未知。",
 		"borrowed": "其他映射的同名参数",
 	},
 	"en": {
 		"profile": "Parameter meanings",
+		"template": "Material guide",
+		"generic": "General guidance",
 		"uses_texture": "Uses texture",
 		"range": "Usual range",
 		"hard_range": "Limits",
 		"advanced": "Advanced",
 		"options": "Options",
 		"components": "Components",
-		"no_meaning": "This profile does not describe this parameter",
+		"no_meaning": "Effect unknown.",
 		"color_rgb": "Colour (RGB)",
 		"color_rgba": "Colour (RGBA)",
 		"whole": "Whole parameter",
-		"texture_no_meaning": "This profile does not describe this texture slot",
+		"texture_no_meaning": "Purpose unknown.",
 		"borrowed": "same-named parameters from other profiles",
 	},
 }
@@ -123,9 +131,30 @@ def _loadProfiles():
 	return profilesByGame
 
 
+def _loadHints():
+	path = os.path.join(os.path.dirname(__file__), "template_hints.json")
+	hints = {}
+	try:
+		with open(path, encoding="utf-8") as stream:
+			for group in json.load(stream):
+				for master in group["masters"]:
+					key = (group["game"].upper(), normalizeMaster(master))
+					fields = hints.setdefault(key, {"parameter": {}, "texture": {}})
+					for kind, items in fields.items():
+						for name, item in group.get(kind, {}).items():
+							if name in items or not all(item[k][lang].strip() for k in ("label", "note") for lang in ("zh", "en")):
+								raise ValueError(f"Invalid material hint for {master} / {name}")
+							items[name] = item
+	except (OSError, ValueError, AttributeError, TypeError, KeyError) as error:
+		print(f"RE MDF: could not load {path}: {error}")
+		return {}
+	return hints
+
+
 def reloadProfiles():
-	global _profilesByGame
+	global _profilesByGame, _templateHints
 	_profilesByGame = _loadProfiles()
+	_templateHints = _loadHints()
 	_matchCache.clear()
 
 
@@ -140,9 +169,9 @@ def normalizeMaster(path):
 	value = (path or "").replace("\\", "/").strip().lower().lstrip("@").lstrip("/")
 	if value.startswith("natives/"):
 		value = value.split("/", 2)[2] if value.count("/") >= 2 else ""
-	index = value.find(".mmtr")
-	if index != -1:
-		value = value[:index + len(".mmtr")]
+	stem, _, suffix = value.rpartition(".")
+	if stem.endswith(".mmtr") and suffix.isdecimal():
+		value = stem
 	return value
 
 
@@ -165,7 +194,8 @@ def _matches(profile, names, master=None):
 class MatchedProfile:
 	"""The profiles that apply to one material, indexed by parameter name."""
 
-	def __init__(self, main, addons, dictionaries=(), names=None, borrowed=()):
+	def __init__(self, main, addons, dictionaries=(), names=None, borrowed=(), hints=None):
+		self.hints = hints or {}
 		self.main = main
 		self.addons = addons
 		self.profiles = ([main] if main else []) + addons
@@ -182,9 +212,19 @@ class MatchedProfile:
 		for profile in borrowed:
 			if self._add(profile, lambda name: name not in self.entriesByParam and (names is None or name in names)):
 				self.borrowed.append(profile)
-		for profile in self.profiles + [p for p in list(dictionaries) + list(borrowed) if p not in self.profiles]:
+		self.genericTextures = set()
+		for profile in self.profiles + list(dictionaries):
 			for item in profile.get("textures", []):
 				self.textureByName.setdefault(item.get("texture"), item)
+		for profile in borrowed:
+			for item in profile.get("textures", []):
+				name = item.get("texture")
+				if name and name not in self.textureByName:
+					self.textureByName[name] = item
+					self.genericTextures.add(name)
+
+	def hint(self, kind, name):
+		return self.hints.get(kind, {}).get(name)
 
 	def _add(self, profile, accept=None):
 		sections = {section.get("id"): section for section in profile.get("sections", [])}
@@ -201,6 +241,8 @@ class MatchedProfile:
 		return bool(added)
 
 	def title(self):
+		if self.hints:
+			return text("template")
 		parts = [localized(profile.get("label")) or profile.get("id", "") for profile in self.profiles]
 		if self.borrowed:
 			parts.append(text("borrowed"))
@@ -211,7 +253,7 @@ class MatchedProfile:
 
 	def textureSummary(self, textureType):
 		"""Short meaning of a texture slot for a list row."""
-		item = self.texture(textureType)
+		item = self.hint("texture", textureType) or self.texture(textureType)
 		return localized(item.get("label")) if item else ""
 
 	def entries(self, paramName):
@@ -219,6 +261,9 @@ class MatchedProfile:
 
 	def summary(self, paramName):
 		"""Short meaning for a list row."""
+		hint = self.hint("parameter", paramName)
+		if hint:
+			return localized(hint["label"])
 		entries = self.entries(paramName)
 		if not entries:
 			return ""
@@ -270,8 +315,8 @@ def matchProfile(gameName, paramNames, master=None):
 	rest = [profile for profile in ownProfiles if profile not in used]
 	borrowed = ([p for p in rest if p.get("dictionary")] + [p for p in others if p.get("dictionary")]
 		+ [p for p in rest if not p.get("dictionary")] + [p for p in others if not p.get("dictionary")])
-	result = MatchedProfile(main, addons, dictionaries, names, borrowed)
-	if not result.profiles and not result.borrowed:
+	result = MatchedProfile(main, addons, dictionaries, names, borrowed, _templateHints.get((game, master)))
+	if not result.profiles and not result.borrowed and not result.hints:
 		result = None
 	if len(_matchCache) > 256:
 		_matchCache.clear()
@@ -291,7 +336,7 @@ def profileForMaterial(reMDFMaterial, context=None):
 	gameName = materialGameName(reMDFMaterial, context)
 	if _profilesByGame is None:
 		reloadProfiles()
-	if not _profilesByGame:
+	if not _profilesByGame and not _templateHints:
 		return None
 	return matchProfile(gameName, (item.prop_name for item in reMDFMaterial.propertyList_items), getattr(reMDFMaterial, "mmtrPath", ""))
 
@@ -355,6 +400,19 @@ def _enumOptions(profile, item):
 	return options or []
 
 
+def _drawHint(box, hint, maxWidth):
+	box.label(text=localized(hint["label"]), icon="INFO")
+	_drawWrapped(box, localized(hint["note"]), maxWidth)
+
+
+def _formatRange(low, high):
+	if high is None:
+		return "" if low is None else f"≥ {_formatNumber(low)}"
+	if low is None:
+		return f"≤ {_formatNumber(high)}"
+	return f"{_formatNumber(low)} – {_formatNumber(high)}"
+
+
 def drawParamDetails(layout, context, matched, paramName):
 	"""Draw the meaning of one parameter under the property list."""
 	entries = matched.entries(paramName)
@@ -362,9 +420,14 @@ def drawParamDetails(layout, context, matched, paramName):
 	region = context.region
 	scale = context.preferences.view.ui_scale
 	maxWidth = max(12.0, (region.width / (scale * 12.0)) - 4.0) if region else 30.0
+	hint = matched.hint("parameter", paramName)
+	if hint:
+		return _drawHint(box, hint, maxWidth)
 	if not entries:
-		box.label(text=f"{paramName}: {text('no_meaning')}", icon="INFO")
+		box.label(text=text("no_meaning"), icon="INFO")
 		return
+	if entries[0][0] in matched.borrowed:
+		box.label(text=text("generic"), icon="INFO")
 	shownGroups = []
 	for profile, section, group, item in entries:
 		if group not in shownGroups:
@@ -394,10 +457,12 @@ def drawParamDetails(layout, context, matched, paramName):
 			title += f"  ({text('advanced')})"
 		col.label(text=title)
 		details = []
-		if kind == "float" and ("min" in item or "max" in item):
-			details.append(f"{text('range')} {_formatNumber(item.get('min', 0))} – {_formatNumber(item.get('max', 1))}")
-		if "hard_min" in item or "hard_max" in item:
-			details.append(f"{text('hard_range')} {_formatNumber(item.get('hard_min', '-'))} – {_formatNumber(item.get('hard_max', '-'))}")
+		for prefix, key in (("", "range"), ("hard_", "hard_range")):
+			if not prefix and kind != "float":
+				continue
+			bounds = _formatRange(item.get(prefix + "min"), item.get(prefix + "max"))
+			if bounds:
+				details.append(f"{text(key)} {bounds}")
 		if details:
 			col.label(text="    " + ", ".join(details))
 		options = _enumOptions(profile, item)
@@ -423,9 +488,14 @@ def drawTextureDetails(layout, context, matched, textureType):
 	region = context.region
 	scale = context.preferences.view.ui_scale
 	maxWidth = max(12.0, (region.width / (scale * 12.0)) - 4.0) if region else 30.0
+	hint = matched.hint("texture", textureType)
+	if hint:
+		return _drawHint(box, hint, maxWidth)
 	if not item:
-		box.label(text=f"{textureType}: {text('texture_no_meaning')}", icon="INFO")
+		box.label(text=text("texture_no_meaning"), icon="INFO")
 		return
+	if textureType in matched.genericTextures:
+		box.label(text=text("generic"), icon="INFO")
 	box.label(text=f"{textureType} · {localized(item.get('label'))}", icon="INFO")
 	col = box.column(align=True)
 	for channel in item.get("channels", []):

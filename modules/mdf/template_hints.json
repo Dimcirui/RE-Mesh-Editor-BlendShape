@@ -1,0 +1,1069 @@
+[
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Base_ATOS_SkinEdit_VFX.mmtr",
+      "MaterialShader/Variation/Base_ATOS_VFX_Hair_NoPDO.mmtr"
+    ],
+    "parameter": {
+      "ColorParam": {
+        "label": {"zh": "底色与裁切权重", "en": "Base tint and cutout weight"},
+        "note": {
+          "zh": "RGB 调整底色，A 调整裁切前的透明度。要减少边缘覆盖，降低 A。",
+          "en": "RGB tints the base colour. Lower A to reduce coverage along cutout edges."
+        }
+      },
+      "AlphaTest_Ref": {
+        "label": {"zh": "普通裁切阈值", "en": "Standard cutout threshold"},
+        "note": {
+          "zh": "低于此值的像素会被裁掉。提高阈值会收窄轮廓。启用抖动后，部分材质会改用噪声控制覆盖率。",
+          "en": "Pixels below the threshold are cut out. Raise it to narrow the silhouette. Dithering can override the threshold."
+        }
+      },
+      "UseTempDither": {
+        "label": {"zh": "边缘抖动", "en": "Edge dithering"},
+        "note": {
+          "zh": "启用后用抖动平滑边缘。阴影仍可使用普通裁切阈值。",
+          "en": "Enable dithering to smooth cutout edges. Shadows may still use the regular threshold."
+        }
+      },
+      "Dissolve": {
+        "label": {"zh": "溶解覆盖", "en": "Dissolve coverage"},
+        "note": {
+          "zh": "降到 1 以下时表面逐渐消失，阴影可能比表面消失得更快。设为 1 保留完整覆盖。",
+          "en": "Lower this below 1 to dissolve the surface. Shadows can fade faster than the surface. Use 1 for full coverage."
+        }
+      },
+      "OcclusionParam": {
+        "label": {"zh": "双贴图 AO 强度", "en": "Two-map AO strength"},
+        "note": {
+          "zh": "遮蔽取 ATOS 和 NRRO 两张图 B 通道中较暗的值。0 关闭遮蔽，1 使用贴图的遮蔽强度。",
+          "en": "AO uses the darker B channel of ATOS and NRRO. Set to 0 to disable it or 1 for the full mask."
+        }
+      },
+      "UseAOSecondaryUV": {
+        "label": {"zh": "AO 采样组开关", "en": "AO sample selector"},
+        "note": {
+          "zh": "大于 0 时，两张遮蔽贴图都使用第二套 UV。遮蔽错位时检查模型的第二套 UV。",
+          "en": "A positive value selects the second UV set for both AO maps. Check that set if the shading is misaligned."
+        }
+      },
+      "SSSParam": {
+        "label": {"zh": "散射遮罩强度", "en": "Scattering mask strength"},
+        "note": {
+          "zh": "乘以 ATOS 的 A 通道，结果限制在 0 到 1。设为 0 时，改变 A 不会影响散射。",
+          "en": "Scales ATOS alpha and clamps the mask to 0–1. At zero, editing alpha has no effect on scattering."
+        }
+      },
+      "SSSProfile": {
+        "label": {"zh": "散射配置", "en": "Scattering profile"},
+        "note": {
+          "zh": "选择皮下散射配置。要调整散射强度，请改 SSSParam 或 ATOS 的 A 通道。",
+          "en": "Selects the scattering profile. Adjust SSSParam or ATOS alpha to change the strength."
+        }
+      }
+    },
+    "texture": {
+      "NormalRoughnessOcclusionMap": {
+        "label": {"zh": "NRRO · 粗糙度、法线与 AO", "en": "NRRO · roughness, normal and AO"},
+        "note": {
+          "zh": "R 为粗糙度，G 和 A 编码法线，B 为遮蔽。B 比 ATOS 的 B 亮时，以 ATOS 为准。",
+          "en": "R stores roughness, G and A encode the normal, and B stores AO. The darker of this B and ATOS B wins."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Base_ATOS_SkinEdit_VFX.mmtr"
+    ],
+    "parameter": {
+      "AlphaAdjust": {
+        "label": {"zh": "ATOS.R 裁切曲线", "en": "ATOS.R cutout curve"},
+        "note": {
+          "zh": "用 ATOS.R 控制裁切。0.5 保留原遮罩，调低会收窄轮廓，调高会扩大轮廓。",
+          "en": "Uses ATOS.R for cutout. At 0.5 the mask is unchanged. Lower values thin the silhouette and higher values expand it."
+        }
+      }
+    },
+    "texture": {
+      "AlphaTranslucentOcclusionSSSMap": {
+        "label": {"zh": "ATOS · 皮肤裁切与散射", "en": "ATOS · skin cutout and scattering"},
+        "note": {
+          "zh": "R 为裁切遮罩，G 为透光，B 为遮蔽，A 为散射遮罩。使用 NullATOS 时 R 为白色。",
+          "en": "R controls cutout, G transmission, B occlusion and A scattering. NullATOS supplies white in R."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Base_ATOS_VFX_Hair_NoPDO.mmtr"
+    ],
+    "parameter": {
+      "AlphaAdjust": {
+        "label": {"zh": "发丝底图 A 裁切曲线", "en": "Hair base alpha curve"},
+        "note": {
+          "zh": "用 BaseAlphaMap.A 控制发丝轮廓。0.5 保留原遮罩，调低使发丝变细，调高使发丝变粗。",
+          "en": "Uses BaseAlphaMap.A for strand coverage. At 0.5 the mask is unchanged. Lower values thin the strands and higher values thicken them."
+        }
+      },
+      "Use_DefaultAlpha": {
+        "label": {"zh": "跳过发丝边缘修正", "en": "Bypass hair edge correction"},
+        "note": {
+          "zh": "大于 0 时直接使用底图透明度，跳过视角和遮蔽对边缘的修正。",
+          "en": "A positive value bypasses edge adjustments from viewing angle and occlusion."
+        }
+      },
+      "EdgeWidth": {
+        "label": {"zh": "边缘过渡宽度", "en": "Edge transition width"},
+        "note": {
+          "zh": "关闭 Use_DefaultAlpha 后，调整侧视时边缘渐隐的宽度。",
+          "en": "With Use_DefaultAlpha off, adjusts the width of the fade at grazing angles."
+        }
+      },
+      "EdgeFade": {
+        "label": {"zh": "边缘淡化起点", "en": "Edge fade onset"},
+        "note": {
+          "zh": "关闭 Use_DefaultAlpha 后，控制发丝从哪个角度开始淡出。配合 EdgeWidth 调整过渡宽度。",
+          "en": "With Use_DefaultAlpha off, controls the angle at which strands start to fade. Use EdgeWidth for the transition width."
+        }
+      },
+      "AO_Fade_Alpha": {
+        "label": {"zh": "遮蔽对发丝覆盖的修正", "en": "AO contribution to coverage"},
+        "note": {
+          "zh": "关闭 Use_DefaultAlpha 后，控制遮蔽对发丝透明度的影响。OcclusionParam 为 0 时无效。",
+          "en": "With Use_DefaultAlpha off, controls how occlusion affects strand coverage. Has no effect when OcclusionParam is zero."
+        }
+      },
+      "DeepShadowColor": {
+        "label": {"zh": "深阴影颜色与 AO 回填", "en": "Deep shadow tint and AO lift"},
+        "note": {
+          "zh": "RGB 调整深阴影颜色。提高 A 可减轻遮蔽，设为 1 时消除这层遮蔽。",
+          "en": "RGB tints deep shadows. Raise A to lighten occlusion or set it to 1 to remove this AO layer."
+        }
+      }
+    },
+    "texture": {
+      "AlphaTranslucentOcclusionSSSMap": {
+        "label": {"zh": "ATOS · 发丝遮蔽与散射", "en": "ATOS · hair AO and scattering"},
+        "note": {
+          "zh": "G 为透光，B 为遮蔽，A 为散射遮罩。要改发丝轮廓，请编辑 BaseAlphaMap.A。",
+          "en": "G controls transmission, B occlusion and A scattering. Edit BaseAlphaMap.A to change the strand silhouette."
+        }
+      },
+      "BaseAlphaMap": {
+        "label": {"zh": "底色与发丝轮廓", "en": "Base colour and strand coverage"},
+        "note": {
+          "zh": "RGB 为发色，A 为发丝轮廓。边缘过薄时检查 AlphaAdjust 和 ColorParam 的 A。",
+          "en": "RGB sets hair colour and A sets strand coverage. If the edges look too thin, check AlphaAdjust and ColorParam alpha."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Base_GOLD_Push.mmtr"
+    ],
+    "parameter": {
+      "Use_Basecolor_to_Emissive": {
+        "label": {"zh": "底色转发光", "en": "Base-to-emission conversion"},
+        "note": {
+          "zh": "启用后，发光图可以改变底色。要让遮罩生效，关闭 Fix_BaseColor_to_Emissive。",
+          "en": "Allows the emission map to affect the base colour. Turn off Fix_BaseColor_to_Emissive to use the mask."
+        }
+      },
+      "Fix_BaseColor_to_Emissive": {
+        "label": {"zh": "固定底色转换", "en": "Fix the base conversion"},
+        "note": {
+          "zh": "开启后，发光遮罩不再改变底色转换结果。",
+          "en": "Keeps the emission mask from changing the converted base colour."
+        }
+      },
+      "Emissive_Color": {
+        "label": {"zh": "发光色与遮罩阈值", "en": "Emission tint and mask threshold"},
+        "note": {
+          "zh": "底色转换开启且未固定时，A 小于 1 会用作阈值。发光图 RGB 中最亮的分量达到阈值就会选中该像素。",
+          "en": "With base conversion on and unlocked, A values below 1 set a threshold. A pixel qualifies when its brightest RGB channel reaches that threshold."
+        }
+      },
+      "Use_Basecolor_Mask": {
+        "label": {"zh": "底色遮罩权重", "en": "Base mask weighting"},
+        "note": {
+          "zh": "让底色明暗参与发光遮罩。配合发光色的 A 调整遮罩范围。",
+          "en": "Uses base brightness to shape the emission mask. Adjust the emission colour’s alpha to change the affected area."
+        }
+      }
+    },
+    "texture": {
+      "EmissiveMap": {
+        "label": {"zh": "发光 RGB 与底色转换", "en": "Emission RGB and base conversion"},
+        "note": {
+          "zh": "RGB 提供发光颜色。要同时影响底色，开启底色转发光并关闭固定转换。",
+          "en": "RGB provides the emission colour. To affect the base colour too, enable base conversion and turn off the fixed conversion option."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/BaseAlpha_Emit_RoughTransparent.mmtr"
+    ],
+    "parameter": {
+      "FakeRefraction_Blend": {
+        "label": {"zh": "假折射混合", "en": "Fake refraction blend"},
+        "note": {
+          "zh": "调节假折射与表面颜色的混合。用带纹理的背景对比折射区域。",
+          "en": "Blends simulated refraction into the surface colour. Use a patterned background to see the affected area."
+        }
+      },
+      "Use_Basecolor_to_Emissive": {
+        "label": {"zh": "底色转发光", "en": "Base-to-emission conversion"},
+        "note": {
+          "zh": "关闭后仍可由发光图单独发光。要关闭发光，请同时检查发光强度。",
+          "en": "The emission map can still glow with this option off. Check emission strength to turn off the glow."
+        }
+      }
+    },
+    "texture": {
+      "EmissiveMap": {
+        "label": {"zh": "独立发光 RGB", "en": "Independent emission RGB"},
+        "note": {
+          "zh": "RGB 控制发光颜色，关闭底色转发光后仍可生效。",
+          "en": "RGB controls the emission colour even when base conversion is off."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/VFX_River_RoughTransparent.mmtr"
+    ],
+    "parameter": {
+      "Transparency": {
+        "label": {"zh": "河面颜色混合权重", "en": "River colour blend weight"},
+        "note": {
+          "zh": "与 AttributeMap 的 A 一起调节河面颜色混合。要改变水面明暗，先查看这个遮罩。",
+          "en": "Controls the river colour blend together with AttributeMap alpha. Check that mask when tuning the appearance of the water."
+        }
+      }
+    },
+    "texture": {
+      "AttributeMap": {
+        "label": {"zh": "河面属性与颜色混合", "en": "River attributes and colour mix"},
+        "note": {
+          "zh": "A 控制河面颜色的混合区域，Transparency 调节混合强度。",
+          "en": "A masks the river colour blend. Transparency adjusts its strength."
+        }
+      },
+      "NormalRoughnessOcclusionMap": {
+        "label": {"zh": "NRRO · 河面法线", "en": "NRRO · river normal"},
+        "note": {
+          "zh": "G 和 A 编码河面法线。调整波纹时保留这两个通道。",
+          "en": "G and A encode the surface normal. Preserve both when editing ripples."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Base_ATOS_Emit_VFX_ExpTransparent.mmtr"
+    ],
+    "parameter": {
+      "AlphaAdjust": {
+        "label": {"zh": "透明曲线", "en": "Transparency curve"},
+        "note": {
+          "zh": "调整 ATOS.R 的透明度曲线。0.5 保留原遮罩，再由 ColorParam 的 A 调整整体透明度。",
+          "en": "Adjusts the ATOS.R opacity curve. At 0.5 the mask is unchanged. Use ColorParam alpha for overall opacity."
+        }
+      },
+      "AlphaTest_Ref": {
+        "label": {"zh": "前向裁切阈值", "en": "Forward cutout threshold"},
+        "note": {
+          "zh": "按淡出前的透明度裁切。即使通过裁切，后续淡出仍会降低透明度。",
+          "en": "Applies cutout before fading. A pixel that passes the threshold can still fade."
+        }
+      }
+    },
+    "texture": {
+      "AlphaTranslucentOcclusionSSSMap": {
+        "label": {"zh": "ATOS · 前向透明", "en": "ATOS · forward transparency"},
+        "note": {
+          "zh": "R 控制透明度，G 为透光，B 为遮蔽。调整透明区域时编辑 R。",
+          "en": "R controls opacity, G transmission and B occlusion. Edit R to change transparent areas."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Base_ATOS_Emit_VFX_ExpTransparent_ColorLayer.mmtr"
+    ],
+    "parameter": {},
+    "texture": {
+      "ColorLayer_MaskMap": {
+        "label": {"zh": "色层遮罩", "en": "Colour layer mask"},
+        "note": {
+          "zh": "按通道控制色层范围。修改底色时先单看 R，透明度另行调整。",
+          "en": "Masks the colour layers. Start with R when editing base colour. Adjust opacity separately."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Base_Equip_Fire.mmtr"
+    ],
+    "parameter": {
+      "UseHairOverMap": {
+        "label": {"zh": "毛发覆盖开关", "en": "Hair overlay switch"},
+        "note": {
+          "zh": "开启毛发覆盖层。要查看颜色变化，请检查 HairOverMap 和覆盖颜色。",
+          "en": "Enables the hair overlay. Check HairOverMap and the overlay colours to adjust the result."
+        }
+      }
+    },
+    "texture": {
+      "MultiBlend_NRMMap": {
+        "label": {"zh": "混合层法线数组", "en": "Layer normal array"},
+        "note": {
+          "zh": "按图层选择法线贴图。开启 Use_MultiBlend_NRRO 时，G 和 A 编码法线，R 为粗糙度。",
+          "en": "Selects a normal map for each layer. With Use_MultiBlend_NRRO enabled, G and A encode the normal and R stores roughness."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/BaseAlpha_Megane_Emit_Scroll_FX.mmtr"
+    ],
+    "parameter": {
+      "FakeRefraction_Blend": {
+        "label": {"zh": "镜片假折射", "en": "Lens refraction blend"},
+        "note": {
+          "zh": "控制镜片的假折射混合。用有明暗对比的背景查看效果。",
+          "en": "Controls the simulated refraction blend on the lens. Use a high-contrast background to see the effect."
+        }
+      }
+    },
+    "texture": {}
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Base_Equip_ch02_042_0000.mmtr"
+    ],
+    "parameter": {},
+    "texture": {
+      "Fixed_AlphaMap": {
+        "label": {"zh": "额外裁切遮罩", "en": "Additional cutout mask"},
+        "note": {
+          "zh": "R 进一步限制 ATOS.R 的可见区域。轮廓过薄时同时检查两个遮罩。",
+          "en": "R further limits coverage from ATOS.R. Check both masks if the silhouette looks too thin."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Base_Equip_Fur_NoMultiBlend.mmtr"
+    ],
+    "parameter": {},
+    "texture": {
+      "FurFlowMap": {
+        "label": {"zh": "毛流方向", "en": "Fur flow"},
+        "note": {
+          "zh": "RGB 控制毛流。检查毛流方向时保持毛发噪声图不变。",
+          "en": "RGB controls the direction of the fur. Keep the noise map unchanged while adjusting the flow."
+        }
+      },
+      "FurNoiseMap": {
+        "label": {"zh": "毛发噪声", "en": "Fur noise"},
+        "note": {
+          "zh": "RGB 控制毛发噪声。要改变毛发分布，请编辑 RGB。",
+          "en": "Edit RGB to vary the fur noise pattern."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Base_Equip_NoMultiBlend.mmtr",
+      "MaterialShader/Variation/Base_ATOS_Emit_FX_Detail_DetailColLayer.mmtr",
+      "MaterialShader/Variation/Base_Equip_Fire.mmtr",
+      "MaterialShader/Variation/Base_Equip_ch02_042_0000.mmtr"
+    ],
+    "parameter": {},
+    "texture": {
+      "DetailMaskMap": {
+        "label": {"zh": "细节层遮罩", "en": "Detail layer masks"},
+        "note": {
+          "zh": "RGBA 分别控制四个细节层。逐通道检查后缀相同的底色图和法线图。",
+          "en": "RGBA mask the four detail layers. Match each channel to the base and normal maps with the same suffix."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE4",
+    "masters": [
+      "_Chainsaw/MasterMaterial/Master/Character_Default_Emissive.mmtr"
+    ],
+    "parameter": {
+      "OcclusionMap_UseSecondaryUV": {
+        "label": {"zh": "AO 第二 UV 开关", "en": "AO second UV switch"},
+        "note": {
+          "zh": "0 使用第一套 UV。大于 0 时直接改用第二套，0.5 和 1 效果相同。",
+          "en": "Zero uses the first UV set. Any positive value selects the second set, so 0.5 and 1 give the same result."
+        }
+      },
+      "Translucency": {
+        "label": {"zh": "透光强度", "en": "Transmission strength"},
+        "note": {
+          "zh": "乘以 ATOC 的 G 通道。设为 0 可关闭这部分透光。",
+          "en": "Scales the green channel of ATOC. Set to 0 to remove this transmission term."
+        }
+      },
+      "Cavity": {
+        "label": {"zh": "凹腔权重", "en": "Cavity weight"},
+        "note": {
+          "zh": "乘以 ATOC 的 A 通道，调节细小凹陷的明暗。",
+          "en": "Scales ATOC alpha to adjust shading in small recesses."
+        }
+      }
+    },
+    "texture": {
+      "AlphaTranslucentOcclusionCavityMap": {
+        "label": {"zh": "ATOC · 裁切、透光、AO、凹腔", "en": "ATOC · cutout, transmission, AO, cavity"},
+        "note": {
+          "zh": "R 控制裁切，G 控制透光，B 为遮蔽，A 为凹腔。移植到 RE9 的 ACOT 时要对调 G 和 A。",
+          "en": "R controls cutout, G transmission, B occlusion and A cavity. Swap G and A when converting to RE9 ACOT."
+        }
+      },
+      "NormalRoughnessMap": {
+        "label": {"zh": "NRMR · 常规法线与粗糙度", "en": "NRMR · normal and roughness"},
+        "note": {
+          "zh": "RGB 编码法线，A 为粗糙度。B 保存法线的 Z 分量。",
+          "en": "RGB encodes the normal and A stores roughness. B holds the Z component of the normal."
+        }
+      },
+      "MaskMap": {
+        "label": {"zh": "遮罩 B", "en": "Mask B"},
+        "note": {
+          "zh": "此材质使用 B 通道。要调整遮罩范围，请编辑 B。",
+          "en": "Edit the blue channel to change the masked area."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE4",
+    "masters": [
+      "_Chainsaw/MasterMaterial/Master/Env_Default_Emissive.mmtr"
+    ],
+    "parameter": {
+      "OcclusionMap_UseSecondaryUV": {
+        "label": {"zh": "AO 坐标插值", "en": "AO coordinate blend"},
+        "note": {
+          "zh": "在两套 UV 坐标之间插值，再读取遮蔽图。0.5 取两个坐标的中点。",
+          "en": "Blends UV coordinates before sampling the AO map. At 0.5 the texture is sampled halfway between the two coordinates."
+        }
+      }
+    },
+    "texture": {
+      "OcclusionMap": {
+        "label": {"zh": "环境遮蔽 R×A", "en": "Environment AO R×A"},
+        "note": {
+          "zh": "R 与 A 相乘控制遮蔽。使用单通道遮蔽图时编辑 R。",
+          "en": "R times A controls occlusion. Edit R on a single-channel map."
+        }
+      },
+      "AlphaTranslucentOcclusionSSSMap": {
+        "label": {"zh": "ATOS · 环境裁切与透光", "en": "ATOS · environment cutout and transmission"},
+        "note": {
+          "zh": "R 为裁切遮罩，G 为透光。要调环境遮蔽，请编辑 OcclusionMap。",
+          "en": "R controls cutout and G transmission. Use OcclusionMap to edit ambient occlusion."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE4",
+    "masters": [
+      "_Chainsaw/MasterMaterial/Master/Character_Detail_Expensive_8weight.mmtr"
+    ],
+    "parameter": {
+      "Cloth_ON": {
+        "label": {"zh": "布料破洞", "en": "Cloth holes"},
+        "note": {
+          "zh": "开启后，受击记录的 G 通道可在布料上形成破洞。检查第二套 UV 和破洞遮罩。",
+          "en": "Enables cloth holes from the green channel of the hit record. Check the second UV set and the damage mask."
+        }
+      },
+      "use_DamagemaskON": {
+        "label": {"zh": "限制可破洞区域", "en": "Restrict cloth damage"},
+        "note": {
+          "zh": "开启后，仅允许在破洞遮罩的白色区域内形成破洞。需要同时开启 Cloth_ON。",
+          "en": "With Cloth_ON enabled, restricts holes to white areas of the damage mask."
+        }
+      },
+      "Rec_RTTChannelControl": {
+        "label": {"zh": "受击记录通道权重", "en": "Hit record channel weights"},
+        "note": {
+          "zh": "X 缩放血迹，Y 缩放伤口。将 Y 设为 0 也会关闭破洞。",
+          "en": "X scales blood marks and Y scales wounds. Setting Y to 0 also disables holes."
+        }
+      }
+    },
+    "texture": {
+      "RecordSys_rtt": {
+        "label": {"zh": "受击记录 · 运行时", "en": "Hit record · runtime"},
+        "note": {
+          "zh": "R 记录血迹，G 记录伤口与破洞。游戏使用第二套 UV 更新这张图。",
+          "en": "R records blood and G records wounds and holes. The game updates this texture using the second UV set."
+        }
+      },
+      "clothDamagemaskMap": {
+        "label": {"zh": "可破洞区域 R", "en": "Cloth damage mask R"},
+        "note": {
+          "zh": "开启破洞范围限制后，R 的白色区域允许出现破洞。",
+          "en": "With the damage restriction enabled, white areas in R allow holes."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE4",
+    "masters": [
+      "_Chainsaw/MasterMaterial/Master/Character_ReflectiveTransparent.mmtr"
+    ],
+    "parameter": {},
+    "texture": {
+      "OilFilmMaskMap": {
+        "label": {"zh": "油膜遮罩 RG", "en": "Oil film mask RG"},
+        "note": {
+          "zh": "R 和 G 控制油膜的分布。分别调整两个通道以改变覆盖范围。",
+          "en": "R and G mask the oil film. Edit them separately to adjust coverage."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE4",
+    "masters": [
+      "_Chainsaw/MasterMaterial/Master/Character_Hair.mmtr"
+    ],
+    "parameter": {},
+    "texture": {
+      "BaseShiftMap": {
+        "label": {"zh": "发色与偏移图", "en": "Hair colour and shift"},
+        "note": {
+          "zh": "贴图包含发色和高光偏移。要改变发丝轮廓，请编辑 ATOC 的 R 通道。",
+          "en": "Stores hair colour and highlight shift. Edit ATOC red for the strand silhouette."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "@MaterialShader/Master/Ch_Default.mmtr"
+    ],
+    "parameter": {
+      "OcclusionMap_UseSecondaryUV": {
+        "label": {"zh": "AO 采样值混合", "en": "Mix AO samples"},
+        "note": {
+          "zh": "0 使用第一套 UV 的遮蔽值，1 使用第二套，0.5 取两次采样的平均值。",
+          "en": "Blends AO samples from the two UV sets. Use 0 for the first set, 1 for the second or 0.5 for their average."
+        }
+      },
+      "CavityMap_UseSecondaryUV": {
+        "label": {"zh": "凹腔采样值混合", "en": "Mix cavity samples"},
+        "note": {
+          "zh": "控制两次凹腔采样的混合。设为 0 时使用第一套 UV 的 G 通道，即使遮蔽使用第二套 UV。",
+          "en": "Blends the two cavity samples. Zero keeps G from the first UV set even if AO uses the second."
+        }
+      },
+      "Use_TertiaryUV": {
+        "label": {"zh": "第二组采样坐标", "en": "Alternate sample coordinates"},
+        "note": {
+          "zh": "在第二套和第三套 UV 之间混合，影响遮蔽和凹腔的第二次采样。",
+          "en": "Blends the second and third UV sets for the alternate occlusion and cavity samples."
+        }
+      },
+      "Occlusion_Intensity": {
+        "label": {"zh": "AO 强度", "en": "AO intensity"},
+        "note": {
+          "zh": "0 关闭遮蔽，1 保留贴图遮蔽。大于 1 会加深暗部。",
+          "en": "Zero disables AO and 1 keeps the map strength. Values above 1 deepen shadows."
+        }
+      },
+      "Cavity": {
+        "label": {"zh": "凹腔乘数", "en": "Cavity multiplier"},
+        "note": {
+          "zh": "调节 ACOT 的 G 通道对细小凹陷的影响。配合凹腔强度使用。",
+          "en": "Scales ACOT green to adjust small recesses. Use with cavity intensity."
+        }
+      },
+      "Cavity_Intensity": {
+        "label": {"zh": "凹腔强度", "en": "Cavity intensity"},
+        "note": {
+          "zh": "0 关闭凹腔遮蔽，1 保留贴图和凹腔乘数的结果。",
+          "en": "Zero disables cavity shading. At 1 the mask and cavity multiplier take full effect."
+        }
+      },
+      "Translucency": {
+        "label": {"zh": "透光强度", "en": "Transmission strength"},
+        "note": {
+          "zh": "调节 ACOT 的 A 通道对透光的影响。边缘透光可以单独保留。",
+          "en": "Scales the transmission from ACOT alpha. Rim transmission can remain visible."
+        }
+      },
+      "NormalMapWeaken": {
+        "label": {"zh": "法线减弱", "en": "Normal attenuation"},
+        "note": {
+          "zh": "0 保留法线贴图，1 消除这层法线起伏。",
+          "en": "Zero keeps the mapped normal and 1 flattens this layer."
+        }
+      },
+      "Roughness": {
+        "label": {"zh": "粗糙度乘数", "en": "Roughness multiplier"},
+        "note": {
+          "zh": "乘以法线贴图的 A 通道。调低可使表面更光滑。",
+          "en": "Scales normal-map alpha. Lower values make the surface smoother."
+        }
+      }
+    },
+    "texture": {
+      "NormalRoughnessMap": {
+        "label": {"zh": "NRMR · 法线 RGB 与粗糙度 A", "en": "NRMR · RGB normal and A roughness"},
+        "note": {
+          "zh": "RGB 为法线，A 为粗糙度。B 保存法线的 Z 分量，填白会改变光照。",
+          "en": "RGB stores the normal and A stores roughness. B holds normal Z. Filling it with white changes the shading."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "@MaterialShader/Master/Ch_Skin_Detail_Record_Wet_Burnt.mmtr"
+    ],
+    "parameter": {
+      "Ignore_AlphaMap": {
+        "label": {"zh": "散射遮罩回填", "en": "Fill the scattering mask"},
+        "note": {
+          "zh": "将 SCOT.R 向白色混合。0 保留遮罩，1 让整个区域使用相同的散射强度。",
+          "en": "Blends SCOT.R toward white. Zero keeps the mask and 1 applies uniform scattering strength."
+        }
+      },
+      "SSS_BlendRate": {
+        "label": {"zh": "皮肤散射遮罩强度", "en": "Skin scattering mask strength"},
+        "note": {
+          "zh": "调节皮肤散射遮罩的强度。设为 0 时，改变 SCOT.R 或 Ignore_AlphaMap 都不会影响这层散射。",
+          "en": "Scales the skin scattering mask. At zero, changes to SCOT.R or Ignore_AlphaMap have no effect on this layer."
+        }
+      }
+    },
+    "texture": {
+      "SSSCavityOcclusionTranslucentMap": {
+        "label": {"zh": "SCOT · 皮肤散射与遮蔽", "en": "SCOT · skin scattering and occlusion"},
+        "note": {
+          "zh": "R 为皮肤散射遮罩，G 为凹腔，B 为遮蔽，A 为透光。",
+          "en": "R masks skin scattering, G controls cavity, B occlusion and A transmission."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "@MaterialShader/Master/Ch_Default.mmtr",
+      "@MaterialShader/Master/Ch_Detail_Record_Wet_Burnt.mmtr",
+      "@MaterialShader/Master/Ch_Default_Record.mmtr",
+      "@MaterialShader/Master/Ch_Default_Record_Wet.mmtr",
+      "@MaterialShader/Master/Ch_Default_Record_Emissive.mmtr",
+      "MaterialShader/Master/ChWp_Emissive.mmtr"
+    ],
+    "parameter": {
+      "Ignore_AlphaMap": {
+        "label": {"zh": "裁切遮罩回填", "en": "Fill the cutout mask"},
+        "note": {
+          "zh": "0 使用 ACOT 的 R 通道，1 将遮罩填白。中间值会扩大可见区域。",
+          "en": "Use 0 for ACOT red or 1 for a white mask. Intermediate values expand coverage."
+        }
+      },
+      "AlphaTestRef": {
+        "label": {"zh": "裁切阈值", "en": "Cutout threshold"},
+        "note": {
+          "zh": "只有遮罩高于阈值的部分可见。调高会收窄轮廓。",
+          "en": "Only mask values above the threshold remain visible. Raise it for a narrower silhouette."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "@MaterialShader/Master/Ch_Hair_Record_Wet_Burnt.mmtr"
+    ],
+    "parameter": {
+      "Alpha": {
+        "label": {"zh": "发丝覆盖", "en": "Strand coverage"},
+        "note": {
+          "zh": "降低可使发丝更稀疏。要调整投影，请改 AlphaTestRef。",
+          "en": "Lower this for thinner hair. Use AlphaTestRef to change shadow coverage."
+        }
+      },
+      "AlphaTestRef": {
+        "label": {"zh": "发丝投影阈值", "en": "Hair shadow threshold"},
+        "note": {
+          "zh": "遮罩高于此值时发丝投下阴影。要改变可见发丝的粗细，请调 Alpha。",
+          "en": "Strands cast shadows where the mask exceeds this value. Adjust Alpha for visible strand thickness."
+        }
+      },
+      "Ignore_AlphaMap": {
+        "label": {"zh": "发丝遮罩回填", "en": "Fill the hair mask"},
+        "note": {
+          "zh": "0 保留 ACOT 的 R 通道，1 将遮罩填白。发丝和投影都会受影响。",
+          "en": "Use 0 for ACOT red or 1 for a white mask. This affects both hair and shadows."
+        }
+      },
+      "Alpha_Min": {
+        "label": {"zh": "发丝覆盖下限", "en": "Lower coverage threshold"},
+        "note": {
+          "zh": "调高可去掉遮罩较暗的部分。与 Alpha_Max 对调可反转过渡。",
+          "en": "Raise this to remove darker parts of the mask. Swap with Alpha_Max to reverse the transition."
+        }
+      },
+      "Alpha_Max": {
+        "label": {"zh": "发丝覆盖上限", "en": "Upper coverage threshold"},
+        "note": {
+          "zh": "降低可让较暗的遮罩也达到完整覆盖。",
+          "en": "Lower this so darker parts of the mask also reach full coverage."
+        }
+      },
+      "Enable_AlphaFade": {
+        "label": {"zh": "发丝随距离淡出", "en": "Distance fade"},
+        "note": {
+          "zh": "启用后，发丝遮罩从近处的上下限过渡到远处的上下限。",
+          "en": "Enable to blend from the near coverage thresholds to the far ones."
+        }
+      },
+      "Alpha_FadeRange": {
+        "label": {"zh": "发丝淡出距离", "en": "Fade distances"},
+        "note": {
+          "zh": "X 为起始距离，Y 为结束距离。需要开启 Enable_AlphaFade。",
+          "en": "X sets the start distance and Y sets the end. Turn on Enable_AlphaFade to use these distances."
+        }
+      },
+      "Alpha_Min_Far": {
+        "label": {"zh": "远处覆盖下限", "en": "Far lower threshold"},
+        "note": {
+          "zh": "开启距离淡出后，控制远处发丝遮罩的下限。",
+          "en": "Sets the lower mask threshold for distant hair when distance fading is on."
+        }
+      },
+      "Alpha_Max_Far": {
+        "label": {"zh": "远处覆盖上限", "en": "Far upper threshold"},
+        "note": {
+          "zh": "开启距离淡出后，控制远处发丝遮罩的上限。",
+          "en": "Sets the upper mask threshold for distant hair when distance fading is on."
+        }
+      },
+      "Alpha_FresnelParams": {
+        "label": {"zh": "发丝视角淡出", "en": "Hair angle fade"},
+        "note": {
+          "zh": "X 控制正面覆盖，Y 控制侧面覆盖。Z 和 W 调节过渡区间。",
+          "en": "X controls coverage face-on and Y at grazing angles. Z and W set the transition range."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "@MaterialShader/Master/Ch_Default.mmtr",
+      "@MaterialShader/Master/Ch_Detail_Record_Wet_Burnt.mmtr",
+      "@MaterialShader/Master/Ch_Default_Record.mmtr",
+      "@MaterialShader/Master/Ch_Default_Record_Wet.mmtr",
+      "@MaterialShader/Master/Ch_Default_Record_Emissive.mmtr",
+      "MaterialShader/Master/ChWp_Emissive.mmtr",
+      "@MaterialShader/Master/Ch_Hair_Record_Wet_Burnt.mmtr"
+    ],
+    "texture": {
+      "AlphaCavityOcclusionTranslucentMap": {
+        "label": {"zh": "ACOT · 裁切、凹腔、AO、透光", "en": "ACOT · cutout, cavity, AO, transmission"},
+        "note": {
+          "zh": "R 控制裁切，G 为凹腔，B 为遮蔽，A 为透光。从 RE4 的 ATOC 转换时对调 G 和 A。",
+          "en": "R controls cutout, G cavity, B occlusion and A transmission. Swap G and A when converting from RE4 ATOC."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "@MaterialShader/Master/Ch_Default_Record.mmtr",
+      "@MaterialShader/Master/Ch_Default_Record_Wet.mmtr",
+      "@MaterialShader/Master/Ch_Default_Record_Emissive.mmtr",
+      "@MaterialShader/Master/Ch_Detail_Record_Wet_Burnt.mmtr",
+      "@MaterialShader/Master/Ch_Skin_Detail_Record_Wet_Burnt.mmtr",
+      "@MaterialShader/Master/Ch_Hair_Record_Wet_Burnt.mmtr",
+      "MaterialShader/Master/ChWp_Emissive.mmtr"
+    ],
+    "parameter": {
+      "OcclusionMap_UseSecondaryUV": {
+        "label": {"zh": "AO 备用采样权重", "en": "Alternate AO sampling"},
+        "note": {
+          "zh": "调节另一套 UV 对遮蔽的影响。遮蔽错位时检查模型的第二套 UV。",
+          "en": "Adjusts the contribution from the alternate UV set. Check the second UV map if occlusion looks misaligned."
+        }
+      },
+      "CavityMap_UseSecondaryUV": {
+        "label": {"zh": "凹腔备用采样", "en": "Alternate cavity sampling"},
+        "note": {
+          "zh": "调节另一套 UV 对凹腔的影响。凹腔和遮蔽可以分别使用不同的 UV。",
+          "en": "Controls the alternate UV contribution to cavity shading. Cavity and AO can use different UV sets."
+        }
+      },
+      "NormalMapWeaken": {
+        "label": {"zh": "减弱法线贴图", "en": "Normal attenuation"},
+        "note": {
+          "zh": "降低法线贴图对表面起伏的影响。先检查法线图的 RGB，再调节减弱程度。",
+          "en": "Reduces the effect of the normal map. Check its RGB channels before adjusting the strength."
+        }
+      }
+    },
+    "texture": {
+      "NormalRoughnessMap": {
+        "label": {"zh": "NRMR · 法线与粗糙度", "en": "NRMR · normal and roughness"},
+        "note": {
+          "zh": "RGB 编码法线，A 为粗糙度。B 保存法线的 Z 分量。",
+          "en": "RGB encodes the normal and A stores roughness. B holds the Z component of the normal."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "@MaterialShader/Master/Ch_Default_Record.mmtr",
+      "@MaterialShader/Master/Ch_Default_Record_Wet.mmtr",
+      "@MaterialShader/Master/Ch_Default_Record_Emissive.mmtr",
+      "@MaterialShader/Master/Ch_Detail_Record_Wet_Burnt.mmtr",
+      "@MaterialShader/Master/Ch_Skin_Detail_Record_Wet_Burnt.mmtr",
+      "@MaterialShader/Master/Ch_Hair_Record_Wet_Burnt.mmtr"
+    ],
+    "parameter": {
+      "RTTChannelControl": {
+        "label": {"zh": "受击记录通道权重", "en": "Hit record channel weights"},
+        "note": {
+          "zh": "调节受击记录各通道的权重。左右同时出现相同伤痕时，检查第二套 UV 是否重叠。",
+          "en": "Weights the channels of the hit record. If marks repeat on both sides, check for overlapping islands in the second UV set."
+        }
+      },
+      "RTTAdd_ChannelControl": {
+        "label": {"zh": "附加遮罩权重", "en": "Additional mask weights"},
+        "note": {
+          "zh": "控制附加遮罩中各通道的影响。",
+          "en": "Weights the channels of the additional mask."
+        }
+      },
+      "RecordSys_FixMask_Rate": {
+        "label": {"zh": "固定记录遮罩权重", "en": "Fixed record mask weight"},
+        "note": {
+          "zh": "调节固定遮罩与动态受击记录的混合。",
+          "en": "Blends the fixed mask with the live hit record."
+        }
+      },
+      "BloodShed_Enable": {
+        "label": {"zh": "流血层开关", "en": "Bleeding layer"},
+        "note": {
+          "zh": "开启流血效果。流血图案由游戏在受击后生成。",
+          "en": "Enables bleeding. The game generates the pattern after a hit."
+        }
+      },
+      "BloodShed_BlurRate": {
+        "label": {"zh": "流血遮罩模糊", "en": "Bleeding mask blur"},
+        "note": {
+          "zh": "调整流血边缘的模糊程度。",
+          "en": "Softens the edges of bleeding marks."
+        }
+      },
+      "Bloodstain_Enable": {
+        "label": {"zh": "血污叠加", "en": "Bloodstain layer"},
+        "note": {
+          "zh": "控制血污层。关闭流血层可以单独查看血污。",
+          "en": "Controls the bloodstain layer. Disable bleeding to view stains separately."
+        }
+      },
+      "Blood_NormalBlendRate": {
+        "label": {"zh": "血迹法线混合", "en": "Blood normal blend"},
+        "note": {
+          "zh": "控制血迹法线与表面法线的混合。要调高光，请同时检查血迹粗糙度。",
+          "en": "Blends the blood normal with the surface normal. Check blood roughness when adjusting highlights."
+        }
+      },
+      "FixBloodMask_UseSecondaryUV": {
+        "label": {"zh": "固定血迹 UV", "en": "Fixed blood UV set"},
+        "note": {
+          "zh": "切换固定血迹遮罩使用的 UV。位置不对时检查遮罩的平铺和偏移。",
+          "en": "Selects the UV set for fixed blood marks. Check tiling and offset if the marks are misplaced."
+        }
+      }
+    },
+    "texture": {
+      "RecordSys_rtt": {
+        "label": {"zh": "受击记录 · 动态贴图", "en": "Hit record · dynamic texture"},
+        "note": {
+          "zh": "游戏在第二套 UV 上绘制受击记录。UV 重叠会使同一处伤痕重复出现。",
+          "en": "The game paints hit records on the second UV set. Overlapping UV islands can repeat the same mark."
+        }
+      },
+      "BloodShed_rtt": {
+        "label": {"zh": "流血记录 R · 动态贴图", "en": "Bleeding R · dynamic texture"},
+        "note": {
+          "zh": "R 控制流血范围。游戏会在受击后更新这张图。",
+          "en": "R controls the area of bleeding. The game updates this texture after a hit."
+        }
+      },
+      "RecordSys_AddMask": {
+        "label": {"zh": "额外记录遮罩", "en": "Additional record mask"},
+        "note": {
+          "zh": "在第二套 UV 上叠加固定图案。各通道的权重可以独立调整。",
+          "en": "Adds a fixed pattern on the second UV set. Adjust the channel weights separately."
+        }
+      },
+      "RecordSys_ProtectMask": {
+        "label": {"zh": "记录保护区", "en": "Protected record areas"},
+        "note": {
+          "zh": "降低受击记录对指定区域的影响。局部缺少伤痕时检查保护遮罩和第二套 UV。",
+          "en": "Reduces the effect of hit records in protected areas. Check the mask and second UV set where marks are missing."
+        }
+      },
+      "RecordSys_FixMask": {
+        "label": {"zh": "固定受击遮罩", "en": "Fixed hit mask"},
+        "note": {
+          "zh": "将固定图案与受击记录混合。使用第二套 UV。",
+          "en": "Blends a fixed pattern with the hit record on the second UV set."
+        }
+      },
+      "FixBloodMask": {
+        "label": {"zh": "固定血迹遮罩", "en": "Fixed blood mask"},
+        "note": {
+          "zh": "控制固定血迹的位置。通过平铺、偏移和通道权重调整图案。",
+          "en": "Positions fixed blood marks. Adjust tiling, offset and channel weights to change the pattern."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "@MaterialShader/Master/Ch_Default_Record_Wet.mmtr",
+      "@MaterialShader/Master/Ch_Detail_Record_Wet_Burnt.mmtr",
+      "@MaterialShader/Master/Ch_Hair_Record_Wet_Burnt.mmtr"
+    ],
+    "parameter": {},
+    "texture": {
+      "WetMap": {
+        "label": {"zh": "淋湿遮罩 RGB", "en": "Wetness mask RGB"},
+        "note": {
+          "zh": "用 RGB 调整淋湿分布。与皮肤材质共用时请保留 A 通道。",
+          "en": "Edit RGB to change the wetness pattern. Preserve alpha if the texture is shared with skin."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "@MaterialShader/Master/Ch_Skin_Detail_Record_Wet_Burnt.mmtr"
+    ],
+    "parameter": {},
+    "texture": {
+      "WetMap": {
+        "label": {"zh": "皮肤淋湿遮罩 RGBA", "en": "Skin wetness mask RGBA"},
+        "note": {
+          "zh": "皮肤材质使用 RGBA。替换贴图时请保留 A 通道。",
+          "en": "Skin uses all four channels. Preserve alpha when replacing the texture."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "@MaterialShader/Master/Ch_Default_Record_Emissive.mmtr",
+      "MaterialShader/Master/ChWp_Emissive.mmtr"
+    ],
+    "parameter": {
+      "Emissive_Enable": {
+        "label": {"zh": "发光开关", "en": "Emission switch"},
+        "note": {
+          "zh": "开启后按发光遮罩的 R 通道发光。黑色区域不会因提高强度而变亮。",
+          "en": "Enables emission through the red channel of the mask. Black areas stay dark as intensity rises."
+        }
+      },
+      "Emissive_Intensity": {
+        "label": {"zh": "发光强度", "en": "Emission strength"},
+        "note": {
+          "zh": "调节发光亮度。没有变化时检查发光开关、遮罩的 R 通道和发光色。",
+          "en": "Controls emission brightness. If nothing changes, check the switch, the red mask channel and the emission colour."
+        }
+      }
+    },
+    "texture": {
+      "EmissiveMask": {
+        "label": {"zh": "发光遮罩 R", "en": "Emission mask R"},
+        "note": {
+          "zh": "R 控制发光范围，白色区域保留完整发光强度。",
+          "en": "R masks emission. White areas keep the full intensity."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "MaterialShader/Master/ChWp_Emissive.mmtr"
+    ],
+    "parameter": {
+      "WpBlood_ifUseGlass_Alpha_x": {
+        "label": {"zh": "玻璃血迹参数 X", "en": "Glass blood X"},
+        "note": {
+          "zh": "可输入小数。编辑时保留小数位。",
+          "en": "Keep fractional values when editing this field."
+        }
+      },
+      "WpBlood_ifUseGlass_Alpha_y": {
+        "label": {"zh": "玻璃血迹参数 Y", "en": "Glass blood Y"},
+        "note": {
+          "zh": "可输入小数。编辑时保留小数位。",
+          "en": "Keep fractional values when editing this field."
+        }
+      }
+    },
+    "texture": {
+      "Emissive_ColorMap": {
+        "label": {"zh": "发光色 RGB", "en": "Emission colour RGB"},
+        "note": {
+          "zh": "开启发光色贴图后，RGB 提供发光颜色。发光范围由发光遮罩的 R 通道控制。",
+          "en": "When enabled, RGB supplies the emission colour. The red channel of the emission mask controls coverage."
+        }
+      }
+    }
+  }
+]

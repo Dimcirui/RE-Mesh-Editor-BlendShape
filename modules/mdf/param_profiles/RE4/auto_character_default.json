@@ -181,8 +181,8 @@
           },
           "tier": "more",
           "note": {
-            "zh": "金属 = Metallic × (1 - BaseDielectricMap.A)（推断）",
-            "en": "金属 = Metallic × (1 - BaseDielectricMap.A)（推断）"
+            "zh": "调节金属感时，也要检查 BaseDielectricMap 的 A 通道。",
+            "en": "Check BaseDielectricMap alpha when adjusting metalness."
           }
         },
         {

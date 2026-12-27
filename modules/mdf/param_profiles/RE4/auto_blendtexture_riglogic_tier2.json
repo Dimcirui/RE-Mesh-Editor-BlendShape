@@ -485,8 +485,8 @@
           },
           "tier": "more",
           "note": {
-            "zh": "金属 = Metallic × (1 - BaseDielectricMap.A)（推断）",
-            "en": "金属 = Metallic × (1 - BaseDielectricMap.A)（推断）"
+            "zh": "调节金属感时，也要检查 BaseDielectricMap 的 A 通道。",
+            "en": "Check BaseDielectricMap alpha when adjusting metalness."
           }
         },
         {
@@ -575,11 +575,7 @@
             "zh": "Weight1",
             "en": "Weight1"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight2",
@@ -590,11 +586,7 @@
             "zh": "Weight2",
             "en": "Weight2"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight3",
@@ -605,11 +597,7 @@
             "zh": "Weight3",
             "en": "Weight3"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight4",
@@ -620,11 +608,7 @@
             "zh": "Weight4",
             "en": "Weight4"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight5",
@@ -635,11 +619,7 @@
             "zh": "Weight5",
             "en": "Weight5"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight6",
@@ -650,11 +630,7 @@
             "zh": "Weight6",
             "en": "Weight6"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight7",
@@ -665,11 +641,7 @@
             "zh": "Weight7",
             "en": "Weight7"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight8",
@@ -680,11 +652,7 @@
             "zh": "Weight8",
             "en": "Weight8"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight9",
@@ -695,11 +663,7 @@
             "zh": "Weight9",
             "en": "Weight9"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight10",
@@ -710,11 +674,7 @@
             "zh": "Weight10",
             "en": "Weight10"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight11",
@@ -725,11 +685,7 @@
             "zh": "Weight11",
             "en": "Weight11"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight12",
@@ -740,11 +696,7 @@
             "zh": "Weight12",
             "en": "Weight12"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight13",
@@ -755,11 +707,7 @@
             "zh": "Weight13",
             "en": "Weight13"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight14",
@@ -770,11 +718,7 @@
             "zh": "Weight14",
             "en": "Weight14"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight15",
@@ -785,11 +729,7 @@
             "zh": "Weight15",
             "en": "Weight15"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight16",
@@ -800,11 +740,7 @@
             "zh": "Weight16",
             "en": "Weight16"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight17",
@@ -815,11 +751,7 @@
             "zh": "Weight17",
             "en": "Weight17"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight18",
@@ -830,11 +762,7 @@
             "zh": "Weight18",
             "en": "Weight18"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight19",
@@ -845,11 +773,7 @@
             "zh": "Weight19",
             "en": "Weight19"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight20",
@@ -860,11 +784,7 @@
             "zh": "Weight20",
             "en": "Weight20"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight21",
@@ -875,11 +795,7 @@
             "zh": "Weight21",
             "en": "Weight21"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight22",
@@ -890,11 +806,7 @@
             "zh": "Weight22",
             "en": "Weight22"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight23",
@@ -905,11 +817,7 @@
             "zh": "Weight23",
             "en": "Weight23"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight24",
@@ -920,11 +828,7 @@
             "zh": "Weight24",
             "en": "Weight24"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight25",
@@ -935,11 +839,7 @@
             "zh": "Weight25",
             "en": "Weight25"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight26",
@@ -950,11 +850,7 @@
             "zh": "Weight26",
             "en": "Weight26"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight27",
@@ -965,11 +861,7 @@
             "zh": "Weight27",
             "en": "Weight27"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight28",
@@ -980,11 +872,7 @@
             "zh": "Weight28",
             "en": "Weight28"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight29",
@@ -995,11 +883,7 @@
             "zh": "Weight29",
             "en": "Weight29"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight30",
@@ -1010,11 +894,7 @@
             "zh": "Weight30",
             "en": "Weight30"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight31",
@@ -1025,11 +905,7 @@
             "zh": "Weight31",
             "en": "Weight31"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight32",
@@ -1040,11 +916,7 @@
             "zh": "Weight32",
             "en": "Weight32"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight33",
@@ -1055,11 +927,7 @@
             "zh": "Weight33",
             "en": "Weight33"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight34",
@@ -1070,11 +938,7 @@
             "zh": "Weight34",
             "en": "Weight34"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight35",
@@ -1085,11 +949,7 @@
             "zh": "Weight35",
             "en": "Weight35"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight36",
@@ -1100,11 +960,7 @@
             "zh": "Weight36",
             "en": "Weight36"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight37",
@@ -1115,11 +971,7 @@
             "zh": "Weight37",
             "en": "Weight37"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight38",
@@ -1130,11 +982,7 @@
             "zh": "Weight38",
             "en": "Weight38"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight39",
@@ -1145,11 +993,7 @@
             "zh": "Weight39",
             "en": "Weight39"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight40",
@@ -1160,11 +1004,7 @@
             "zh": "Weight40",
             "en": "Weight40"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         },
         {
           "param": "Weight41",
@@ -1175,11 +1015,7 @@
             "zh": "Weight41",
             "en": "Weight41"
           },
-          "tier": "other",
-          "note": {
-            "zh": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）",
-            "en": "面部 RigLogic 驱动的皱纹贴图权重，运行时由表情系统写入（推断）"
-          }
+          "tier": "other"
         }
       ]
     },

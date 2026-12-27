@@ -86,6 +86,11 @@ feature list, documentation and credits.
 - `REME_FEATURES` in `__init__.py` lets other add-ons detect what this version supports.
 - The built-in updater checks this repository.
 
+## Material preview
+
+Select an MDF property or texture to see what it controls. The [material guide](docs/mdf-materials.md)
+explains how to adjust strand coverage, occlusion and skin scattering.
+
 ## Installation
 
 Download the repository as a zip (*Code > Download ZIP*) and install it in Blender via

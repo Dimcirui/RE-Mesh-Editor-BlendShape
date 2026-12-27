@@ -5,7 +5,6 @@
     "zh": "半透明（RE4）",
     "en": "Transparent (RE4)"
   },
-  "source": "「RE4 溶解流光半透明材质」会话 2026-11-05 的回复；原版 Glass_ReflectiveTransparent_Emissive 参数只列出确认过含义的几项",
   "priority": 100,
   "match": {
     "all": [

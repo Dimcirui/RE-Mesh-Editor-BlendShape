@@ -723,7 +723,19 @@ def isRE4RoughTransparent(matInfo):
 	return (matInfo["gameName"] == "RE4" and shadingTypeName("RE4",matInfo["shaderType"]) == "Forward"
 		and matInfo["flags"].RoughTransparentEnable == 1 and "Alpha" in matInfo["mPropDict"])
 
+def isRE9RoughTransparent(info):
+	if info["gameName"] != "RE9" or shadingTypeName("RE9",info["shaderType"]) != "Forward" or not info["flags"].RoughTransparentEnable:
+		return False
+	props = info["mPropDict"]
+	if info["masterPath"] == "materialshader/master/glass_roughtransparent.mmtr":
+		return "Alpha" in props and props["Alpha"].paramCount == 1
+	return (info["masterPath"] == "materialshader/dimcirui/re9_liltoon_transparentdepth.mmtr"
+		and "BaseColor" in props and props["BaseColor"].paramCount == 4 and "Alpha" not in props)
+
+
 def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBackfaceCulling,reloadCachedTextures,chunkPath = "",gameName = None,arrangeNodes = False):
+	from .re_mdf_param_profiles import normalizeMaster
+	from .blender_re_packed import RE4_ENV, environment_ao, add_backlighting, hair_opacity
 	TEXTURE_CACHE_DIR = bpy.context.preferences.addons[ADDON_NAME].preferences.textureCachePath
 	USE_DDS = bpy.context.preferences.addons[ADDON_NAME].preferences.useDDS == True and bpy.app.version >= (4,2,0)
 	
@@ -773,6 +785,8 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 			if mdfMaterial.ver32Unkn0 == 1:
 				hasAlpha = True
 			hasVertexColor = False
+			masterPath = normalizeMaster(mdfMaterial.mmtrPath)
+			envAO = gameName == "RE4" and masterPath == RE4_ENV
 			#Get paths/convert textures
 			#Detect albedo texture if one isn't found by the type name
 			detectedAlbedo = False
@@ -789,7 +803,7 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 					if "_ALB" in texture:
 						autoDetectedAlbedo = True
 						detectedAlbedo = True
-				isUsedTexture = textureType in usedTextureSet
+				isUsedTexture = textureType in usedTextureSet or (envAO and textureType == "OcclusionMap")
 				if gameName == "MHWILDS" and textureType in ("FurFlowMap","FurNoiseMap"):
 					isUsedTexture = "Fur_Density" in mdfMaterial.getPropertyDict()
 				if gameName == "MHWILDS":#Some MH Wilds slots only matter when the material turns their feature on
@@ -933,6 +947,7 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 			matInfo = {
 				"mdfMaterial":mdfMaterial,
 				"chunkPathList":chunkPathList,
+				"masterPath":masterPath,
 				"mmtrName":os.path.split(mdfMaterial.mmtrPath.lower())[1],
 				"flags":flagView,
 				"textureNodeDict":{},
@@ -991,7 +1006,7 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 					blenderMaterial.shadow_method = "NONE"
 			elif matInfo["mmtrName"] == "env_decal.mmtr":
 				matInfo["isAlphaBlend"] = True
-			elif isRE4RoughTransparent(matInfo):
+			elif isRE4RoughTransparent(matInfo) or isRE9RoughTransparent(matInfo):
 				matInfo["isAlphaBlend"] = True
 				#The material writes its own depth, the game draws only the nearest layer
 				if "transparentdepth" in matInfo["mmtrName"] and hasattr(blenderMaterial,"use_transparency_overlap"):
@@ -1020,7 +1035,9 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 			try:
 				for (nodeType,textureType,_,_) in textureNodeInfoList:
 					#Loop through node list again once all image nodes are added
-					if nodeType != "UNKN" and textureType in nodes:
+					if envAO and textureType == "OcclusionMap" and textureType in nodes and nodes[textureType].type == "TEX_IMAGE":
+						environment_ao(blenderMaterial.node_tree, matInfo, nodes[textureType])
+					elif nodeType != "UNKN" and textureType in nodes:
 						addTextureNode(blenderMaterial.node_tree, nodeType, textureType, matInfo)
 			except Exception as err:
 				raiseWarning(f"Material Importing Failed ({str(materialName)}). Error During Texture Node Assignment.\nIf you're on the latest version of RE Mesh Editor, please report this error.")
@@ -1406,7 +1423,7 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 							matInfo["roughnessNodeLayerGroup"].addMixLayer(dirtRoughnessNode.outputs["Value"],DirtWearSepNode.outputs["Blue"],mixType = "MULTIPLY")
 					
 				if matInfo["gameName"] == "RE9":
-					if "ch_hair" in matInfo["mmtrName"]:
+					if "ch_hair" in matInfo["mmtrName"] and not matInfo.get("packedMask"):
 						matInfo["disableAO"] = True#TODO Figure out what's wrong with secondary UV hair AO
 					if "SecondaryBaseColorMap" in matInfo["textureNodeDict"]:
 						secondaryBaseColorNode = matInfo["textureNodeDict"]["SecondaryBaseColorMap"]
@@ -1654,7 +1671,15 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 					if "lens" in matInfo["blenderMaterial"].name.lower() or "exptransparent" in matInfo["mmtrName"]:
 						matInfo["isAlphaBlend"] = True
 						
-				if "Alpha" in matInfo["mPropDict"] and "StitchMap" not in matInfo["textureNodeDict"]:  
+				if (isRE9RoughTransparent(matInfo) and "Alpha" not in matInfo["mPropDict"]
+						and "AlphaCavityOcclusionTranslucentMap" in matInfo["textureNodeDict"] and matInfo["alphaSocket"] is not None):
+					from .blender_nodes_re_mdf import ShaderGroupBuilder
+					alpha = nodes.new("ShaderNodeClamp")
+					alpha.location = baseColorNode.location + Vector((240, -220))
+					links.new(baseColorNode.outputs["Alpha"], alpha.inputs["Value"])
+					matInfo["alphaSocket"] = ShaderGroupBuilder(nodeTree).math("MULTIPLY", matInfo["alphaSocket"], alpha.outputs[0])
+					matInfo["alphaSocket"].node.location = alpha.location + Vector((200, 0))
+				elif "Alpha" in matInfo["mPropDict"] and "StitchMap" not in matInfo["textureNodeDict"]:
 					alphaNode = addPropertyNode(matInfo["mPropDict"]["Alpha"], matInfo["currentPropPos"], nodeTree)
 					if matInfo["alphaSocket"] == None:
 						matInfo["alphaSocket"] = alphaNode.outputs["Value"]
@@ -2061,6 +2086,8 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 					if wildsCoverageNode != None:
 						alphaClippingNode = wildsCoverageNode
 						links.new(wildsCoverageNode.outputs["Value"],nodeBSDF.inputs["Alpha"])
+					elif "hairShadow" in matInfo and not matInfo["isAlphaBlend"]:
+						links.new(hair_opacity(nodeTree, matInfo), nodeBSDF.inputs["Alpha"])
 					elif not matInfo["isAlphaBlend"] and "reflectivetransparent" not in matInfo["mmtrName"] and "alphadissolve" not in matInfo["mmtrName"] and "decal_basealpha" not in matInfo["mmtrName"]:
 						
 						
@@ -2103,6 +2130,10 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 				
 				if isMHWildsSkinEdit(matInfo):
 					addMHWildsSkinSSSNodes(nodeTree,matInfo,nodeBSDF)
+				elif "skinWeight" in matInfo:
+					weight = nodeBSDF.inputs.get("Subsurface Weight") or nodeBSDF.inputs.get("Subsurface")
+					if weight is not None:
+						links.new(matInfo["skinWeight"], weight)
 				elif matInfo["subsurfaceSocket"] != None:
 					if matInfo["gameName"] == "MHWILDS":
 						if "SSSProfile" in matInfo["mPropDict"] and matInfo["mPropDict"]["SSSProfile"].propValue[0] == 1.0:#Skin SSS profile
@@ -2124,8 +2155,9 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 				
 				currentPos = [nodeBSDF.location[0]+300,nodeBSDF.location[1]]
 				
-				#Only enabled for hair and MHR wing materials atm since it doesn't look right on much else
-				if IMPORT_TRANSLUCENT and matInfo["translucentSocket"] != None and ("Translucency" in matInfo["mPropDict"] or "Translucency_Param" in matInfo["mPropDict"]) and ("wing" in matInfo["mmtrName"] or "hair" in matInfo["mmtrName"]) and matInfo["gameName"] != "DMC5":
+				if matInfo.get("packedMask"):
+					add_backlighting(nodeTree, matInfo, nodeBSDF)
+				elif IMPORT_TRANSLUCENT and matInfo["translucentSocket"] != None and ("Translucency" in matInfo["mPropDict"] or "Translucency_Param" in matInfo["mPropDict"]) and ("wing" in matInfo["mmtrName"] or "hair" in matInfo["mmtrName"]) and matInfo["gameName"] != "DMC5":
 					
 					gammaNode = nodes.new("ShaderNodeGamma")#Needs a gamma change for the mixed shader nodes to look right
 					gammaNode.location = currentPos

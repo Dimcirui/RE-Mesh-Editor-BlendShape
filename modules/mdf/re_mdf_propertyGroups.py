@@ -50,6 +50,8 @@ try:
 	editablePropsSet.update(MHWILDS_LIVE_PROPS)
 except Exception as err:
 	print(f"Unable to load MH Wilds preview properties - {str(err)}")
+from .blender_re_packed import LIVE_PROPERTIES
+editablePropsSet.update(LIVE_PROPERTIES)
 editablePropsSet.update(STRUCTURAL_PROPS)
 #print(editablePropsSet)
 

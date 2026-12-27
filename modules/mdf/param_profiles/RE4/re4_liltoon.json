@@ -2,7 +2,6 @@
   "format": 1,
   "id": "re4_liltoon",
   "label": { "zh": "lilToon（RE4）", "en": "lilToon (RE4)" },
-  "source": "E:/Data/Modding/REE-MMTR/RE4/build/2026-11-04_fix_v1/frag/lil_toon_re4_detail.hlsl 头部注释",
   "priority": 100,
   "match": { "all": ["LIL_Switch"] },
   "enums": {
