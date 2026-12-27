@@ -476,6 +476,10 @@
      "label": {
       "zh": "呼吸速度",
       "en": "Pulse speed"
+     },
+     "note": {
+      "zh": "调高可加快发光从暗到亮再变暗的循环。",
+      "en": "Raise this to shorten each pulse of light."
      }
     },
     {
@@ -496,6 +500,10 @@
      "label": {
       "zh": "呼吸相位倍率",
       "en": "Pulse phase scale"
+     },
+     "note": {
+      "zh": "用 FxMap 的 B 通道错开发光节奏。调高可加大各处的相位差。",
+      "en": "Stagger the pulse using FxMap B. Raise this to increase the phase difference across the surface."
      }
     },
     {
@@ -528,6 +536,10 @@
      "label": {
       "zh": "亮带宽度",
       "en": "Band width"
+     },
+     "note": {
+      "zh": "调节移动亮带的宽度。重复亮带也会随宽度改变间距。",
+      "en": "Set the width of the moving band. This also changes the spacing of repeating bands."
      }
     },
     {
@@ -595,6 +607,10 @@
      "label": {
       "zh": "亮度遮罩下限",
       "en": "Mask minimum"
+     },
+     "note": {
+      "zh": "底色最亮分量低于下限的区域不转为自发光。",
+      "en": "Conversion to emission starts when the brightest base colour component reaches this value."
      }
     },
     {
@@ -603,6 +619,10 @@
      "label": {
       "zh": "亮度遮罩上限",
       "en": "Mask maximum"
+     },
+     "note": {
+      "zh": "底色最亮分量达到上限时，亮度遮罩不再削弱发光。",
+      "en": "Once the brightest base colour component reaches this value, the mask passes the full emission."
      }
     }
    ]
@@ -728,6 +748,10 @@
       "zh": "UV 缩放偏移",
       "en": "UV scale offset"
      },
+     "note": {
+      "zh": "前两项缩放 U、V，后两项移动图案。需先启用本层的 UV 缩放偏移。",
+      "en": "The first pair scales U and V. The second pair moves the pattern. Enable UV scale and offset for this layer."
+     },
      "labels": {
       "zh": [
        "缩放 U",
@@ -798,6 +822,10 @@
      "label": {
       "zh": "细节法线强度",
       "en": "Detail normal strength"
+     },
+     "note": {
+      "zh": "控制该层的凹凸强度。要保留下层纹理，请同时开启叠加法线。",
+      "en": "Adjust relief on this layer. Enable additive normals to keep detail underneath."
      }
     },
     {
@@ -925,6 +953,10 @@
       "zh": "UV 缩放偏移",
       "en": "UV scale offset"
      },
+     "note": {
+      "zh": "前两项缩放 U、V，后两项移动图案。需先启用本层的 UV 缩放偏移。",
+      "en": "The first pair scales U and V. The second pair moves the pattern. Enable UV scale and offset for this layer."
+     },
      "labels": {
       "zh": [
        "缩放 U",
@@ -995,6 +1027,10 @@
      "label": {
       "zh": "细节法线强度",
       "en": "Detail normal strength"
+     },
+     "note": {
+      "zh": "控制该层的凹凸强度。要保留下层纹理，请同时开启叠加法线。",
+      "en": "Adjust relief on this layer. Enable additive normals to keep detail underneath."
      }
     },
     {
@@ -1122,6 +1158,10 @@
       "zh": "UV 缩放偏移",
       "en": "UV scale offset"
      },
+     "note": {
+      "zh": "前两项缩放 U、V，后两项移动图案。需先启用本层的 UV 缩放偏移。",
+      "en": "The first pair scales U and V. The second pair moves the pattern. Enable UV scale and offset for this layer."
+     },
      "labels": {
       "zh": [
        "缩放 U",
@@ -1192,6 +1232,10 @@
      "label": {
       "zh": "细节法线强度",
       "en": "Detail normal strength"
+     },
+     "note": {
+      "zh": "控制该层的凹凸强度。要保留下层纹理，请同时开启叠加法线。",
+      "en": "Adjust relief on this layer. Enable additive normals to keep detail underneath."
      }
     },
     {
@@ -1319,6 +1363,10 @@
       "zh": "UV 缩放偏移",
       "en": "UV scale offset"
      },
+     "note": {
+      "zh": "前两项缩放 U、V，后两项移动图案。需先启用本层的 UV 缩放偏移。",
+      "en": "The first pair scales U and V. The second pair moves the pattern. Enable UV scale and offset for this layer."
+     },
      "labels": {
       "zh": [
        "缩放 U",
@@ -1389,6 +1437,10 @@
      "label": {
       "zh": "细节法线强度",
       "en": "Detail normal strength"
+     },
+     "note": {
+      "zh": "控制该层的凹凸强度。要保留下层纹理，请同时开启叠加法线。",
+      "en": "Adjust relief on this layer. Enable additive normals to keep detail underneath."
      }
     },
     {
@@ -1481,6 +1533,10 @@
       "zh": "G 区颜色",
       "en": "G area colour"
      },
+     "note": {
+      "zh": "RGB 设置分色遮罩 G 通道区域的颜色，A 控制覆盖量。",
+      "en": "RGB tints the area selected by channel G of the colour mask. Alpha sets the blend."
+     },
      "channels": "rgba"
     },
     {
@@ -1490,6 +1546,10 @@
       "zh": "B 区颜色",
       "en": "B area colour"
      },
+     "note": {
+      "zh": "RGB 设置分色遮罩 B 通道区域的颜色，A 控制覆盖量。",
+      "en": "RGB tints the area selected by channel B of the colour mask. Alpha sets the blend."
+     },
      "channels": "rgba"
     },
     {
@@ -1498,6 +1558,10 @@
      "label": {
       "zh": "A 区颜色",
       "en": "A area colour"
+     },
+     "note": {
+      "zh": "RGB 设置分色遮罩 A 通道区域的颜色，A 控制覆盖量。",
+      "en": "RGB tints the area selected by channel A of the colour mask. Alpha sets the blend."
      },
      "channels": "rgba"
     },
@@ -1597,6 +1661,10 @@
      "label": {
       "zh": "遮罩用第二套 UV",
       "en": "Mask on UV2"
+     },
+     "note": {
+      "zh": "用第二套 UV 定位分色遮罩。底色正确但染色越界时，检查这套 UV。",
+      "en": "Place the colour mask on the second UV set. Check that UV layer if a tint spills past an edge."
      }
     }
    ],
@@ -1631,6 +1699,10 @@
      "label": {
       "zh": "厚度倍率",
       "en": "Thickness scale"
+     },
+     "note": {
+      "zh": "缩放材质的厚度值。调整时从背光方向查看透光变化。",
+      "en": "Scale material thickness. Check transmission with a light behind the surface."
      },
      "tier": "more"
     },
@@ -1710,6 +1782,10 @@
      "label": {
       "zh": "绒光粗糙度",
       "en": "Fuzz roughness"
+     },
+     "note": {
+      "zh": "控制细绒反光的柔和程度。调低可让反光更集中。",
+      "en": "Adjust the softness of the fuzz highlight. Lower it for a tighter reflection."
      }
     }
    ]
@@ -2374,6 +2450,10 @@
      "label": {
       "zh": "叠色 A",
       "en": "Over colour A"
+     },
+     "note": {
+      "zh": "设置发丝叠色的第一种颜色。叠色图的透明通道控制它和 B 色的混合。",
+      "en": "Set the first hair tint. HairOverMap alpha blends it with tint B."
      }
     },
     {
@@ -2382,6 +2462,10 @@
      "label": {
       "zh": "叠色 B",
       "en": "Over colour B"
+     },
+     "note": {
+      "zh": "设置发丝叠色的第二种颜色。与 A 色越接近，发丝色差越小。",
+      "en": "Set the second hair tint. Match tint A to reduce colour variation."
      }
     },
     {
@@ -2390,6 +2474,10 @@
      "label": {
       "zh": "A / B 过渡对比",
       "en": "A / B contrast"
+     },
+     "note": {
+      "zh": "调高可使两种发色之间的分界更清晰。",
+      "en": "Raise this for a sharper boundary between the two hair tints."
      }
     },
     {
@@ -2398,6 +2486,10 @@
      "label": {
       "zh": "A / B 过渡偏移",
       "en": "A / B shift"
+     },
+     "note": {
+      "zh": "沿叠色图的透明度渐变移动两种发色的分界。",
+      "en": "Move the transition between the two tints along the alpha gradient of the hair overlay."
      }
     },
     {
@@ -2488,6 +2580,10 @@
      "label": {
       "zh": "风效果速度",
       "en": "Wind effect speed"
+     },
+     "note": {
+      "zh": "改变风场驱动的摆动速度。摆动幅度另调。",
+      "en": "Change the rate of wind-driven sway independently of its amplitude."
      }
     },
     {
@@ -2496,6 +2592,10 @@
      "label": {
       "zh": "风效果强度",
       "en": "Wind effect power"
+     },
+     "note": {
+      "zh": "调整风吹时顶点偏离原位的幅度。",
+      "en": "Adjust how far the wind displaces vertices from their original positions."
      }
     },
     {
@@ -2504,6 +2604,10 @@
      "label": {
       "zh": "GPU 风强度",
       "en": "GPU wind intensity"
+     },
+     "note": {
+      "zh": "调节 GPU 风场对网格的影响。根部跟着摆动时检查风动遮罩。",
+      "en": "Scale mesh motion from the GPU wind field. Check the wind mask if the roots move."
      }
     },
     {
@@ -2524,6 +2628,10 @@
      "label": {
       "zh": "淋湿粗糙度",
       "en": "Wet roughness"
+     },
+     "note": {
+      "zh": "控制沾水区域的反光。调低可让湿面更光亮。",
+      "en": "Control reflections in wet areas. Lower this for a glossier wet finish."
      }
     },
     {
@@ -2532,6 +2640,10 @@
      "label": {
       "zh": "淋湿底色变暗",
       "en": "Wet base colour"
+     },
+     "note": {
+      "zh": "调节淋湿时底色变暗的程度。反光强弱另看淋湿粗糙度。",
+      "en": "Adjust how much the base colour darkens when wet. Use wet roughness to change gloss."
      }
     },
     {
@@ -2540,6 +2652,10 @@
      "label": {
       "zh": "淋湿高度过渡",
       "en": "Wet height width"
+     },
+     "note": {
+      "zh": "控制水线附近干湿交界的宽度。调高可柔化分界。",
+      "en": "Set the width of the wet transition near the waterline. Raise this for a softer boundary."
      }
     },
     {
@@ -2560,6 +2676,10 @@
      "label": {
       "zh": "沙尘权重",
       "en": "Sand weight"
+     },
+     "note": {
+      "zh": "调节沾沙后沙尘层的覆盖程度。实际沾沙量由游戏更新。",
+      "en": "Scale sand coverage when the game applies its sand effect."
      }
     },
     {
@@ -2592,6 +2712,10 @@
      "label": {
       "zh": "动态材质平铺",
       "en": "Dynamic material tiling"
+     },
+     "note": {
+      "zh": "设置动态材质图案的重复次数。调高可缩小单个图案。",
+      "en": "Change how often the dynamic material texture repeats. Raise this for a finer pattern."
      }
     },
     {

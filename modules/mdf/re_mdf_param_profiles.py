@@ -1,12 +1,10 @@
 """Parameter meanings for MDF materials, read from material profile files.
 
-A profile describes the parameters of one master material (mmtr): a display
-name, a group and a note for each parameter or parameter component. The files
-use the material profile format of Armor Variant Manager (format 1) and are
-copied from it unchanged, one folder per game: param_profiles/<GAME>/*.json.
+A format 1 profile describes one or more parameters, components or texture
+slots. Profiles live under param_profiles/<GAME> and follow the Armor Variant
+Manager layout.
 
-A profile is picked by the material's parameter names, so every mdf2 made
-from the same master material is recognized:
+The material's parameter names and master path determine the profile.
 - "all" names must all exist, "any" needs one of them, "none" must not exist.
 - "master" lists master material paths; the material's mmtr path must be one
   of them (case, slashes, a leading "@" and the file version are ignored).
@@ -18,17 +16,11 @@ from the same master material is recognized:
   every material of the game, whatever its master. They fill in only the
   parameters that the main and add-on profiles leave out, so a parameter
   shared by many masters is written once.
-- Parameters still undescribed then borrow the meaning of the same name from
-  any other profile, of this game first and then of the other games:
-  dictionaries first, then the rest in file order.
-
-A profile can also describe texture slots ("textures": a label, a note and
-the meaning of each channel). Slots are looked up by texture type the same
-way: main and add-on profiles first, then dictionaries, then any other
-profile of any game.
-
-Template hints are scoped to the game and master path and stay out of the
-cross-game fallback pool.
+- An exact game and master path in template_hints.json takes precedence.
+- game_hints.json supplies descriptions for named fields in the selected
+  game. These supplement generated profiles and fill gaps in local profiles.
+- Other profiles can supply general guidance for a field with the same name.
+  Neither hint file contributes to this cross-game fallback.
 
 Profiles only annotate. Every parameter stays listed and editable, including
 the ones a profile leaves out or lists under "ignore".
@@ -47,6 +39,7 @@ PROFILE_FORMAT = 1
 _profilesByGame = None
 _matchCache = {}
 _templateHints = {}
+_gameHints = {}
 
 _UI_TEXT = {
 	"zh": {
@@ -151,10 +144,38 @@ def _loadHints():
 	return hints
 
 
+def _loadGameHints():
+	"""Index shared field descriptions once. Each game keeps its own meanings."""
+	path = os.path.join(os.path.dirname(__file__), "game_hints.json")
+	guides = {}
+	try:
+		with open(path, encoding="utf-8") as stream:
+			data = json.load(stream)
+		for kind in ("parameter", "texture"):
+			for item in data[kind]:
+				for key in ("games", "names"):
+					values = item[key]
+					if not isinstance(values, list) or not values or not all(isinstance(v, str) and v.strip() for v in values):
+						raise ValueError(f"Invalid {kind} {key}")
+				if not all(item[part][lang].strip() for part in ("label", "note") for lang in ("zh", "en")):
+					raise ValueError("Missing material description")
+				for game in item["games"]:
+					fields = guides.setdefault(game, {"parameter": {}, "texture": {}})[kind]
+					for name in item["names"]:
+						if name in fields:
+							raise ValueError(f"Duplicate description for {game} / {name}")
+						fields[name] = item
+	except (OSError, ValueError, AttributeError, TypeError, KeyError) as error:
+		print(f"RE MDF: could not load {path}: {error}")
+		return {}
+	return guides
+
+
 def reloadProfiles():
-	global _profilesByGame, _templateHints
+	global _profilesByGame, _templateHints, _gameHints
 	_profilesByGame = _loadProfiles()
 	_templateHints = _loadHints()
+	_gameHints = _loadGameHints()
 	_matchCache.clear()
 
 
@@ -194,8 +215,9 @@ def _matches(profile, names, master=None):
 class MatchedProfile:
 	"""The profiles that apply to one material, indexed by parameter name."""
 
-	def __init__(self, main, addons, dictionaries=(), names=None, borrowed=(), hints=None):
+	def __init__(self, main, addons, dictionaries=(), names=None, borrowed=(), hints=None, guide=None):
 		self.hints = hints or {}
+		self.guide = guide or {}
 		self.main = main
 		self.addons = addons
 		self.profiles = ([main] if main else []) + addons
@@ -223,8 +245,37 @@ class MatchedProfile:
 					self.textureByName[name] = item
 					self.genericTextures.add(name)
 
+		self._needsSlot = not (self.profiles or self.borrowed or self.hints or
+			any(name in self.guide.get("parameter", {}) for name in names or ()))
+
+	def forSlots(self, textureTypes):
+		"""Only require a known slot when no template or parameter matched."""
+		if not self._needsSlot:
+			return self
+		for name in textureTypes:
+			if name in self.guide.get("texture", {}):
+				return self
+			if name in self.textureByName and name not in self.genericTextures:
+				return self
+		return None
+
 	def hint(self, kind, name):
-		return self.hints.get(kind, {}).get(name)
+		exact = self.hints.get(kind, {}).get(name)
+		if exact:
+			return exact
+		shared = self.guide.get(kind, {}).get(name)
+		if not shared:
+			return None
+		# Keep authored controls, component names and channel tables on specialist profiles.
+		if kind == "parameter":
+			entries = self.entries(name)
+			if entries:
+				profile = entries[0][0]
+				if profile not in self.borrowed and not profile.get("id", "").startswith("auto_"):
+					return None
+		elif name in self.textureByName and name not in self.genericTextures:
+			return None
+		return shared
 
 	def _add(self, profile, accept=None):
 		sections = {section.get("id"): section for section in profile.get("sections", [])}
@@ -241,10 +292,10 @@ class MatchedProfile:
 		return bool(added)
 
 	def title(self):
-		if self.hints:
+		if self.hints or self._needsSlot or (self.guide and not self.profiles):
 			return text("template")
 		parts = [localized(profile.get("label")) or profile.get("id", "") for profile in self.profiles]
-		if self.borrowed:
+		if self.borrowed and not self.guide:
 			parts.append(text("borrowed"))
 		return " + ".join(parts)
 
@@ -289,14 +340,17 @@ class MatchedProfile:
 		return "; ".join(parts)
 
 
-def matchProfile(gameName, paramNames, master=None):
+def matchProfile(gameName, paramNames, master=None, textureTypes=()):
 	"""Return the MatchedProfile for a material, or None when nothing describes it."""
 	names = frozenset(paramNames)
 	master = normalizeMaster(master) or None
 	game = (gameName or "").upper()
+	if _profilesByGame is None:
+		reloadProfiles()
 	key = (game, names, master)
 	if key in _matchCache:
-		return _matchCache[key]
+		return _matchCache[key].forSlots(textureTypes)
+	guide = _gameHints.get(game) if master and master.endswith(".mmtr") else None
 	main = None
 	addons = []
 	dictionaries = []
@@ -315,13 +369,12 @@ def matchProfile(gameName, paramNames, master=None):
 	rest = [profile for profile in ownProfiles if profile not in used]
 	borrowed = ([p for p in rest if p.get("dictionary")] + [p for p in others if p.get("dictionary")]
 		+ [p for p in rest if not p.get("dictionary")] + [p for p in others if not p.get("dictionary")])
-	result = MatchedProfile(main, addons, dictionaries, names, borrowed, _templateHints.get((game, master)))
-	if not result.profiles and not result.borrowed and not result.hints:
-		result = None
+	result = MatchedProfile(main, addons, dictionaries, names, borrowed,
+		_templateHints.get((game, master)), guide)
 	if len(_matchCache) > 256:
 		_matchCache.clear()
 	_matchCache[key] = result
-	return result
+	return result.forSlots(textureTypes)
 
 
 def materialGameName(reMDFMaterial, context=None):
@@ -336,9 +389,11 @@ def profileForMaterial(reMDFMaterial, context=None):
 	gameName = materialGameName(reMDFMaterial, context)
 	if _profilesByGame is None:
 		reloadProfiles()
-	if not _profilesByGame and not _templateHints:
+	if not _profilesByGame and not _templateHints and not _gameHints:
 		return None
-	return matchProfile(gameName, (item.prop_name for item in reMDFMaterial.propertyList_items), getattr(reMDFMaterial, "mmtrPath", ""))
+	return matchProfile(gameName, (item.prop_name for item in reMDFMaterial.propertyList_items),
+		getattr(reMDFMaterial, "mmtrPath", ""),
+		(item.textureType for item in getattr(reMDFMaterial, "textureBindingList_items", ())))
 
 
 def _textWidth(value):
@@ -413,6 +468,30 @@ def _formatRange(low, high):
 	return f"{_formatNumber(low)} – {_formatNumber(high)}"
 
 
+def _drawValues(col, profile, item, maxWidth):
+	kind = item.get("kind")
+	details = []
+	for prefix, key in (("", "range"), ("hard_", "hard_range")):
+		if not prefix and kind != "float":
+			continue
+		bounds = _formatRange(item.get(prefix + "min"), item.get(prefix + "max"))
+		if bounds:
+			details.append(f"{text(key)} {bounds}")
+	if details:
+		col.label(text="    " + ", ".join(details))
+	options = _enumOptions(profile, item)
+	if options:
+		optionText = ", ".join(f"{_formatNumber(option.get('value'))} = {localized(option.get('label'))}" for option in options)
+		for line in wrapText(f"{text('options')}: {optionText}", maxWidth - 2):
+			col.label(text="    " + line)
+	labels = item.get("labels")
+	if labels:
+		componentLabels = localized(labels) or []
+		componentText = ", ".join(f"{axis} = {label}" for axis, label in zip("xyzw", componentLabels))
+		for line in wrapText(f"{text('components')}: {componentText}", maxWidth - 2):
+			col.label(text="    " + line)
+
+
 def drawParamDetails(layout, context, matched, paramName):
 	"""Draw the meaning of one parameter under the property list."""
 	entries = matched.entries(paramName)
@@ -422,7 +501,15 @@ def drawParamDetails(layout, context, matched, paramName):
 	maxWidth = max(12.0, (region.width / (scale * 12.0)) - 4.0) if region else 30.0
 	hint = matched.hint("parameter", paramName)
 	if hint:
-		return _drawHint(box, hint, maxWidth)
+		_drawHint(box, hint, maxWidth)
+		if entries and entries[0][0] not in matched.borrowed and paramName not in matched.hints.get("parameter", {}):
+			for profile, _, _, item in entries:
+				if item.get("component"):
+					axis = item["component"]
+					label = localized(item.get("label"))
+					_drawWrapped(box, f"[{axis}] {label}", maxWidth)
+				_drawValues(box, profile, item, maxWidth)
+		return
 	if not entries:
 		box.label(text=text("no_meaning"), icon="INFO")
 		return
@@ -456,26 +543,7 @@ def drawParamDetails(layout, context, matched, paramName):
 		if tier == "more":
 			title += f"  ({text('advanced')})"
 		col.label(text=title)
-		details = []
-		for prefix, key in (("", "range"), ("hard_", "hard_range")):
-			if not prefix and kind != "float":
-				continue
-			bounds = _formatRange(item.get(prefix + "min"), item.get(prefix + "max"))
-			if bounds:
-				details.append(f"{text(key)} {bounds}")
-		if details:
-			col.label(text="    " + ", ".join(details))
-		options = _enumOptions(profile, item)
-		if options:
-			optionText = ", ".join(f"{_formatNumber(option.get('value'))} = {localized(option.get('label'))}" for option in options)
-			for line in wrapText(f"{text('options')}: {optionText}", maxWidth - 2):
-				col.label(text="    " + line)
-		labels = item.get("labels")
-		if labels:
-			componentLabels = localized(labels) or []
-			componentText = ", ".join(f"{axis} = {label}" for axis, label in zip("xyzw", componentLabels))
-			for line in wrapText(f"{text('components')}: {componentText}", maxWidth - 2):
-				col.label(text="    " + line)
+		_drawValues(col, profile, item, maxWidth)
 		if item.get("note"):
 			for line in wrapText(localized(item["note"]), maxWidth - 2):
 				col.label(text="    " + line)

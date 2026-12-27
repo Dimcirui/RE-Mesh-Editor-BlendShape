@@ -8,6 +8,8 @@
 
 切换到材质预览或渲染视图。在大纲视图中选中 MDF 材质对象，打开 **物体属性 → RE MDF 材质设置**。选中参数列表或贴图绑定中的一项即可查看用途。调节已连接的数值时，预览会直接更新。更换模板或贴图后，重新应用 MDF。
 
+参数和贴图槽的说明会随游戏和材质模板切换。若看到“通用说明”，请先核对当前模板的贴图通道。
+
 ## 调整外观
 
 | 想调整的效果 | 操作 |
@@ -28,6 +30,8 @@ In Object Mode, open **RE Mesh → RE MDF Tools** in the 3D Viewport sidebar. Se
 **Apply Active MDF replaces the mesh materials.** Save a copy of your project first if you edited shader nodes by hand. Apply the MDF once to update an older scene.
 
 Switch to Material Preview or Rendered shading. Select the MDF material object in the Outliner and open **Object Properties → RE MDF Material Settings**. Select a row in **Property List** or **Texture Bindings** to read its description. Linked values update as you edit them. Reapply the MDF after changing a template or a texture.
+
+The notes for parameters and texture slots follow the selected game and material template. If a field shows **General guidance**, check the channel layout on your current template.
 
 ### Adjusting the material
 

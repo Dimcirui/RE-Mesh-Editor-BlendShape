@@ -1065,5 +1065,237 @@
         }
       }
     }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "MaterialShader/Master/Glass_RoughTransparent.mmtr"
+    ],
+    "parameter": {
+      "Alpha": {
+        "label": {"zh": "玻璃不透明度", "en": "Glass opacity"},
+        "note": {
+          "zh": "预览用 ATOS 的 R 通道乘以此值。调低可使玻璃更透明。需要 Forward 和 RoughTransparentEnable。",
+          "en": "The preview multiplies ATOS red by this value. Lower it for clearer glass. Requires Forward shading and RoughTransparentEnable."
+        }
+      }
+    },
+    "texture": {
+      "AlphaTranslucentOcclusionSSSMap": {
+        "label": {"zh": "ATOS · 玻璃透明遮罩", "en": "ATOS · glass opacity"},
+        "note": {
+          "zh": "在 R 通道绘制局部不透明度。要整体改变透明程度，请调 Alpha。",
+          "en": "Paint local opacity in red. Adjust Alpha to change the opacity of the whole pane."
+        }
+      },
+      "NormalRoughnessCavityMap": {
+        "label": {"zh": "NRRC · 玻璃表面", "en": "NRRC · glass surface"},
+        "note": {
+          "zh": "R 控制粗糙度，G 和 A 编码法线，B 为凹腔。改磨砂效果时保留法线。",
+          "en": "R controls roughness, G and A encode the normal and B stores cavity. Preserve the normal when changing the frosted finish."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "MaterialShader/Dimcirui/RE9_lilToon_TransparentDepth.mmtr"
+    ],
+    "parameter": {
+      "BaseColor": {
+        "label": {"zh": "主色与不透明度", "en": "Tint and opacity"},
+        "note": {
+          "zh": "RGB 调节主色。A 限制在 0 到 1 之间，再乘以 ACOT 的 R 通道控制不透明度。",
+          "en": "RGB tints the material. Alpha is clamped to 0–1 and multiplied by ACOT red for opacity."
+        }
+      }
+    },
+    "texture": {
+      "AlphaCavityOcclusionTranslucentMap": {
+        "label": {"zh": "ACOT · 透明遮罩", "en": "ACOT · opacity mask"},
+        "note": {
+          "zh": "R 调节局部不透明度。整片都不可见时检查主色的 A。",
+          "en": "Red controls local opacity. If the whole surface disappears, check the base colour alpha."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE9",
+    "masters": [
+      "MaterialShader/Dimcirui/RE9_lilToon_Record.mmtr",
+      "MaterialShader/Dimcirui/RE9_lilToon_TransparentDepth.mmtr"
+    ],
+    "parameter": {
+      "LIL_ShadowStrength": {
+        "label": {"zh": "卡通阴影强度", "en": "Toon shadow strength"},
+        "note": {
+          "zh": "0 关闭卡通阴影。局部强度由阴影遮罩的 A 通道控制。",
+          "en": "Set to 0 to disable toon shadows. Shadow mask alpha controls the strength locally."
+        }
+      }
+    },
+    "texture": {
+      "LIL_MaskShadow": {
+        "label": {"zh": "阴影分层", "en": "Shadow bands"},
+        "note": {
+          "zh": "R、G、B 分别调整三层阴影边界，A 调整阴影强度。按非颜色数据读取。",
+          "en": "R, G and B adjust the three shadow borders. Alpha controls shadow strength. Use non-colour data."
+        }
+      },
+      "LIL_MaskLayer": {
+        "label": {"zh": "叠色与 MatCap", "en": "Colour layers and MatCap"},
+        "note": {
+          "zh": "R 和 G 分别控制第二和第三层主图，B 和 A 分别控制两层 MatCap。",
+          "en": "R and G mask the second and third colour layers. B and A mask the first and second MatCap layers."
+        }
+      },
+      "LIL_MaskRim": {
+        "label": {"zh": "边缘光与背光", "en": "Rim and backlight"},
+        "note": {
+          "zh": "R 控制边缘光，G 控制边缘阴影，B 控制背光，A 调节阴影模糊。",
+          "en": "R masks rim light, G rim shade and B backlight. Alpha controls shadow blur."
+        }
+      },
+      "LIL_MaskSurface": {
+        "label": {"zh": "表面遮罩", "en": "Surface mask"},
+        "note": {
+          "zh": "R 为光滑度，G 为金属度，B 控制第二层法线强度。A 保持白色。",
+          "en": "R holds smoothness and G metalness. B masks the second normal layer. Keep alpha white."
+        }
+      }
+    }
+  },
+  {
+    "game": "MHWILDS",
+    "masters": [
+      "MaterialShader/Variation/Wilds_lilToon2.mmtr"
+    ],
+    "parameter": {
+      "LIL_ShadowStrength": {
+        "label": {"zh": "卡通阴影强度", "en": "Toon shadow strength"},
+        "note": {
+          "zh": "0 关闭卡通阴影。局部强度由阴影遮罩的 A 通道控制。",
+          "en": "Set to 0 to disable toon shadows. Shadow mask alpha controls the strength locally."
+        }
+      }
+    },
+    "texture": {
+      "LIL_MaskShadow": {
+        "label": {"zh": "阴影分层", "en": "Shadow bands"},
+        "note": {
+          "zh": "R、G、B 分别调整三层阴影边界，A 调整阴影强度。按非颜色数据读取。",
+          "en": "R, G and B adjust the three shadow borders. Alpha controls shadow strength. Use non-colour data."
+        }
+      },
+      "LIL_MaskLayer": {
+        "label": {"zh": "叠色与 MatCap", "en": "Colour layers and MatCap"},
+        "note": {
+          "zh": "R 和 G 分别控制第二和第三层主图，B 和 A 分别控制两层 MatCap。",
+          "en": "R and G mask the second and third colour layers. B and A mask the first and second MatCap layers."
+        }
+      },
+      "LIL_MaskRim": {
+        "label": {"zh": "边缘光与背光", "en": "Rim and backlight"},
+        "note": {
+          "zh": "R 控制边缘光，G 控制边缘阴影，B 控制背光，A 调节阴影模糊。",
+          "en": "R masks rim light, G rim shade and B backlight. Alpha controls shadow blur."
+        }
+      },
+      "LIL_MaskSurface": {
+        "label": {"zh": "表面遮罩", "en": "Surface mask"},
+        "note": {
+          "zh": "R 为光滑度，G 为金属度，B 控制第二层法线强度。A 保持白色。",
+          "en": "R holds smoothness and G metalness. B masks the second normal layer. Keep alpha white."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE4",
+    "masters": [
+      "_Chainsaw/ui/ui3100/shader/map_floor.mmtr"
+    ],
+    "texture": {
+      "_Texture2DToSample_1": {
+        "label": {"zh": "地图楼层图", "en": "Floor map"},
+        "note": {
+          "zh": "提供当前楼层的图案。更换时保持长宽比并对齐地图标记。",
+          "en": "Supplies the floor image. Keep the aspect ratio and align it with map markers."
+        }
+      }
+    },
+    "parameter": {
+      "maincolor": {
+        "label": {"zh": "楼层主色", "en": "Floor tint"},
+        "note": {
+          "zh": "调整当前楼层的配色。用不透明度控制它对背景的遮挡。",
+          "en": "Tint the selected floor. Use opacity to control how much background shows through."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE4",
+    "masters": [
+      "_Chainsaw/ui/ui_shader/cs_ui_tv_glitch.mmtr"
+    ],
+    "texture": {
+      "_Texture2D_mosaic": {
+        "label": {"zh": "马赛克图案", "en": "Mosaic pattern"},
+        "note": {
+          "zh": "给电视干扰效果提供色块。配合马赛克尺寸调整颗粒大小。",
+          "en": "Supplies blocks for TV interference. Size them with the mosaic scale."
+        }
+      }
+    },
+    "parameter": {
+      "mosaic_size": {
+        "label": {"zh": "马赛克尺寸", "en": "Mosaic size"},
+        "note": {
+          "zh": "调整干扰色块的大小。移动速度单独设置。",
+          "en": "Set the size of the interference blocks independently of their speed."
+        }
+      },
+      "mosaic_speed": {
+        "label": {"zh": "马赛克速度", "en": "Mosaic speed"},
+        "note": {
+          "zh": "调整干扰色块变化的速度。",
+          "en": "Set how fast the interference blocks change."
+        }
+      }
+    }
+  },
+  {
+    "game": "RE4",
+    "masters": [
+      "_Chainsaw/ui/ui3100/shader/map_capture.mmtr",
+      "_Chainsaw/ui/ui3100/shader/map_floor.mmtr",
+      "_Chainsaw/ui/ui3100/shader/map_obstacle.mmtr"
+    ],
+    "parameter": {
+      "alpha": {
+        "label": {"zh": "地图不透明度", "en": "Map opacity"},
+        "note": {
+          "zh": "调低可让下方地图图层透出。隐藏整层时使用显示开关。",
+          "en": "Lower this to reveal the map layers underneath. Use visibility to hide the entire layer."
+        }
+      },
+      "visible": {
+        "label": {"zh": "地图图层显示", "en": "Map layer visibility"},
+        "note": {
+          "zh": "显示或隐藏地图图层，保留原有配色和不透明度。",
+          "en": "Show or hide the map layer without changing its tint or opacity."
+        }
+      },
+      "alpha_vary": {
+        "label": {"zh": "地图透明度变化", "en": "Map opacity variation"},
+        "note": {
+          "zh": "调整地图图层的不透明度变化幅度。",
+          "en": "Set the amount of opacity variation on the map layer."
+        }
+      }
+    }
   }
 ]

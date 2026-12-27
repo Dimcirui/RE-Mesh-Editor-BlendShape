@@ -27,6 +27,7 @@ rows, import and fallback to the regular layout.
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_flag_layouts_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_param_profiles_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_template_hints_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_game_hints_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_packed_masks_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_re4_skin_weights_blender.py
 ```
@@ -70,6 +71,8 @@ rows, import and fallback to the regular layout.
   stay coaxial with their parent, physics roots show upright, file matrices
   come back on export also after a rest edit, and new bones either keep their
   Blender rotation or copy the parent's (RE9 export option).
+- `test_mdf_game_hints_blender.py` checks bilingual slot and parameter
+  descriptions, master overrides, component ranges and texture-only materials.
 - `test_mdf_flag_layouts_blender.py`: MDF material flag layouts per version
   (v10, v13, v19, v21, v31), signed TransparentPriorityBias, flag edits that
   keep unnamed bits, shading type names per game, and the v51 RE9 entry

@@ -55,8 +55,8 @@
     {
      "channel": "B",
      "label": {
-      "zh": "会被读取，保持白色",
-      "en": "Read by the shader, keep it white"
+      "zh": "保留原图的蓝通道。使用 RGB 法线时，B 保存法线 Z。",
+      "en": "Preserve the original blue channel. In RGB normal maps, B stores normal Z."
      }
     },
     {
@@ -745,8 +745,8 @@
     {
      "channel": "B",
      "label": {
-      "zh": "会被读取，保持白色",
-      "en": "Read by the shader, keep it white"
+      "zh": "保留原图的蓝通道。使用 RGB 法线时，B 保存法线 Z。",
+      "en": "Preserve the original blue channel. In RGB normal maps, B stores normal Z."
      }
     },
     {
@@ -782,8 +782,8 @@
     {
      "channel": "B",
      "label": {
-      "zh": "会被读取，保持白色",
-      "en": "Read by the shader, keep it white"
+      "zh": "保留原图的蓝通道。使用 RGB 法线时，B 保存法线 Z。",
+      "en": "Preserve the original blue channel. In RGB normal maps, B stores normal Z."
      }
     },
     {
@@ -1302,8 +1302,8 @@
     {
      "channel": "B",
      "label": {
-      "zh": "会被读取，保持白色",
-      "en": "Read by the shader, keep it white"
+      "zh": "保留原图的蓝通道。使用 RGB 法线时，B 保存法线 Z。",
+      "en": "Preserve the original blue channel. In RGB normal maps, B stores normal Z."
      }
     },
     {
@@ -1572,8 +1572,8 @@
     {
      "channel": "B",
      "label": {
-      "zh": "会被读取，保持白色",
-      "en": "Read by the shader, keep it white"
+      "zh": "保留原图的蓝通道。使用 RGB 法线时，B 保存法线 Z。",
+      "en": "Preserve the original blue channel. In RGB normal maps, B stores normal Z."
      }
     },
     {
@@ -1648,8 +1648,8 @@
     {
      "channel": "B",
      "label": {
-      "zh": "会被读取，保持白色",
-      "en": "Read by the shader, keep it white"
+      "zh": "保留原图的蓝通道。使用 RGB 法线时，B 保存法线 Z。",
+      "en": "Preserve the original blue channel. In RGB normal maps, B stores normal Z."
      }
     },
     {
@@ -1719,8 +1719,8 @@
     {
      "channel": "B",
      "label": {
-      "zh": "会被读取，保持白色",
-      "en": "Read by the shader, keep it white"
+      "zh": "保留原图的蓝通道。使用 RGB 法线时，B 保存法线 Z。",
+      "en": "Preserve the original blue channel. In RGB normal maps, B stores normal Z."
      }
     },
     {

@@ -31,7 +31,7 @@ CAVITY = ("腔隙", "Cavity")
 ROUGHNESS = ("粗糙度", "Roughness")
 NORMAL_X = ("法线 X", "Normal X")
 NORMAL_Y = ("法线 Y", "Normal Y")
-KEEP_WHITE = ("会被读取，保持白色", "Read by the shader, keep it white")
+NORMAL_Z = ("保留原图的蓝通道。使用 RGB 法线时，B 保存法线 Z。", "Preserve the original blue channel. In RGB normal maps, B stores normal Z.")
 ENCODED_G = ("法线（半八面体编码，与 A 一起）", "Normal (hemi-octahedral, with A)")
 ENCODED_A = ("法线（与 G 一起）", "Normal (with G)")
 ENCODED_NOTE = ("普通法线贴图的 RG 不能直接放进 G / A，需要转换成半八面体编码。",
@@ -45,7 +45,7 @@ def base(texture, zh, en, color="BaseColor"):
 
 
 def nrmr(texture, zh, en, note_zh=None, note_en=None):
-	return t(texture, zh, en, {"R": NORMAL_X, "G": NORMAL_Y, "B": KEEP_WHITE, "A": ROUGHNESS}, note_zh, note_en)
+	return t(texture, zh, en, {"R": NORMAL_X, "G": NORMAL_Y, "B": NORMAL_Z, "A": ROUGHNESS}, note_zh, note_en)
 
 
 def nrrc(texture, zh, en):
