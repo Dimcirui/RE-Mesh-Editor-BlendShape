@@ -18,6 +18,8 @@ bl_info = {
 # re4_blendshape_export: RE4 (.221108797) exportfile takes NO / MODE1 / KEEPNORMALS /
 # KEEPNORMALS_SURFACE. Version 2: the Keep Normals modes write the no-recalc
 # layout (version 1 wrote MODE1 for any choice except NO).
+# sf6_blendshape_export: Street Fighter 6 (.230110883) exportfile takes NO / MODE1;
+# the Keep Normals modes write MODE1 (no vanilla mesh has a keep-normals layout).
 # oniwots_blendshape_export: Onimusha WotS (.260209350) exportfile takes the Wilds
 # modes (NO / MODE1 / KEEPNORMALS).
 # mhrise_blendshape_export: MH Rise (.2109148288) exportfile takes NO / MODE1 /
@@ -43,6 +45,7 @@ bl_info = {
 REME_FEATURES = {
 	"wilds_blendshape_export": 2,
 	"re4_blendshape_export": 2,
+	"sf6_blendshape_export": 1,
 	"oniwots_blendshape_export": 2,
 	"mhrise_blendshape_export": 2,
 	"re9_blendshape_export": 2,
@@ -1329,7 +1332,7 @@ class ExportREMesh(Operator, ExportHelper):
 		layout.prop(self, "materialWeightLimits", text = "")
 		row5 = layout.row()
 		row5.prop(self,"normalizeWeights")
-		if self.filename_ext in (".241111606", ".221108797", ".260209350", ".2109148288", ".250925211"):
+		if self.filename_ext in (".241111606", ".221108797", ".230110883", ".260209350", ".2109148288", ".250925211"):
 					row = layout.row()
 					split = row.split(factor=0.48)
 					split.label(text="Export Shapekeys?")
@@ -1353,11 +1356,11 @@ class ExportREMesh(Operator, ExportHelper):
 			return{"CANCELLED"}
 
 		# Blendshape export is implemented for Monster Hunter Wilds, Onimusha WotS
-		# MH Rise and RE9 (Recalculate / Keep Normals) and RE4.
+		# MH Rise and RE9 (Recalculate / Keep Normals), RE4 and SF6 (Recalculate only).
 		# Keep the UI/property vocabulary generic so other game handlers can be
 		# added later without renaming the shared export plumbing.
 		shapeKeyExportSelection = self.shapeKeyExportMode
-		if meshVersion in (241111606, 221108797, 260209350, 2109148288, 250925211):
+		if meshVersion in (241111606, 221108797, 230110883, 260209350, 2109148288, 250925211):
 			# Normal-recalc tables or per-row shape normals. RE9 keep-normals: no
 			# vanilla mesh uses it yet, not tested in game. RE4 keep-normals is
 			# vanilla chd000_00's layout, per-key normals not tested in game.

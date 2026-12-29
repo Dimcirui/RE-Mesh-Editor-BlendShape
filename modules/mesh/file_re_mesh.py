@@ -62,10 +62,11 @@ VERSION_RE9 = 140#file:250925211,internal:250707828#RE9 Placeholder
 VERSION_DD2_TU3_2 = 145#file:260421070,internal:251205828
 
 # RE9 is read only (Wilds-style rows and tables); export is Wilds, Onimusha
-# WotS, RE4 and MH Rise. MH Rise uses the pre-SF6 target record (one
+# WotS, RE4, SF6 and MH Rise. SF6 shares RE4's layout. MH Rise uses the pre-SF6 target record (one
 # contiguous vertex range per target).
 BLEND_SHAPE_VERSIONS = frozenset((
 	VERSION_MHRSB,
+	VERSION_SF6,
 	VERSION_MHWILDS,
 	VERSION_RE4,
 	VERSION_RE9,
@@ -1399,7 +1400,7 @@ class BlendShapeData():
 		self.blendSSOffset = read_uint64(file)
 		serializedTargetCount = int(self.targetCount)
 		# typing counts the inactive targets that follow the active ones.
-		if version in (VERSION_MHWILDS, VERSION_RE4, VERSION_RE9, VERSION_ONIWOTS):
+		if version in (VERSION_SF6, VERSION_MHWILDS, VERSION_RE4, VERSION_RE9, VERSION_ONIWOTS):
 			serializedTargetCount += int(self.typing)
 		file.seek(self.dataOffset)
 		for i in range(0,serializedTargetCount):
@@ -2590,10 +2591,10 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True,wildsAscen
 				reMesh.blendShapeHeader, currentOffset, version
 			)
 			reMesh._blendShapeExportPlan = blendShapePlan
-	elif version == VERSION_RE4:
+	elif version in (VERSION_SF6, VERSION_RE4):
 		from .re4_blendshape import build_re4_blend_shape_plan
 		blendShapePlan = build_re4_blend_shape_plan(
-			parsedMesh, parsedSubMeshToSubMeshDataDict
+			parsedMesh, parsedSubMeshToSubMeshDataDict, version
 		)
 		if blendShapePlan is not None:
 			from .mhwilds_blendshape import relocate_blend_shape_header
@@ -2750,7 +2751,7 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True,wildsAscen
 		reMesh.meshBufferHeader.vertexBuffer.extend(extraWeightBuffer.getvalue())
 		
 	# RE4 and MH Rise blend rows follow the vertex elements in the same buffer.
-	if version in (VERSION_RE4, VERSION_MHRSB) and blendShapePlan is not None:
+	if version in (VERSION_SF6, VERSION_RE4, VERSION_MHRSB) and blendShapePlan is not None:
 		padding = getPaddingAmount(currentBufferOffset, 16)
 		reMesh.meshBufferHeader.vertexBuffer.extend(b"\x00" * padding)
 		currentBufferOffset += padding
@@ -2836,7 +2837,7 @@ def ParsedREMeshToREMesh(parsedMesh,meshVersion,normalizeWeights=True,wildsAscen
 	if version in (VERSION_MHWILDS, VERSION_ONIWOTS, VERSION_RE9) and blendShapePlan is not None:
 		from .mhwilds_blendshape import finalize_mhwilds_export
 		finalize_mhwilds_export(parsedMesh, reMesh, version)
-	if version == VERSION_RE4 and blendShapePlan is not None:
+	if version in (VERSION_SF6, VERSION_RE4) and blendShapePlan is not None:
 		from .re4_blendshape import finalize_re4_export
 		finalize_re4_export(reMesh)
 	if version == VERSION_MHRSB and blendShapePlan is not None:

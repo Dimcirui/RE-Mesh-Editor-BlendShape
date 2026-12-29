@@ -810,7 +810,7 @@ class WM_OT_REBatchExporter(Operator):
 					row.label(text="Path is empty or missing the file version number on the end. ",icon = "ERROR")
 				if item.exportType == "MESH":
 					box.prop(item, "exportAllLODs")
-					if item.path.endswith((".241111606", ".221108797", ".260209350", ".2109148288")):
+					if item.path.endswith((".241111606", ".221108797", ".230110883", ".260209350", ".2109148288")):
 						box.prop(item, "shapeKeyExportMode")
 					if item.path.endswith(".221108797"):
 						box.prop(item, "re4SkinWeights")
