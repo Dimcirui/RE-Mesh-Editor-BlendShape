@@ -220,11 +220,11 @@ def normalize(lst):
 def normalizeVec(vec):
     return Vector(vec).normalized()
 
-BLEND_SHAPE_EXPORT_GAMES = frozenset(("MHWILDS", "RE4", "ONIWOTS", "MHRSB", "RE9"))
+BLEND_SHAPE_EXPORT_GAMES = frozenset(("MHWILDS", "RE4", "SF6", "ONIWOTS", "MHRSB", "RE9"))
 # Games written by the unified Wilds blendshape exporter.
 UNIFIED_BLEND_SHAPE_GAMES = frozenset(("MHWILDS", "ONIWOTS", "RE9"))
 # Games whose export takes the Recalculate Normals / Keep Custom Normals modes.
-BLEND_SHAPE_MODE_GAMES = UNIFIED_BLEND_SHAPE_GAMES | {"MHRSB", "RE4"}
+BLEND_SHAPE_MODE_GAMES = UNIFIED_BLEND_SHAPE_GAMES | {"MHRSB", "RE4", "SF6"}
 BLEND_SHAPE_IMPORT_GAMES = BLEND_SHAPE_EXPORT_GAMES
 DUMMY_SHAPEKEY_PREFIX = "DUMMY_"
 
@@ -2121,6 +2121,11 @@ Use the "Limit Total and Normalize All Weights" button the RE Mesh tab.
 		_game_supports_blend_shapes(gameName)
 		and bool(options.get("exportBlendShapes", False))
 	)
+	if gameName == "SF6" and options.get("blendShapeExportMode") != 1:
+		# Every vanilla SF6 mesh recalculates normals; no keep-normals layout is known.
+		if blendShapeExportEnabled:
+			raiseWarning("Street Fighter 6 has no known Keep Normals layout. Shape keys are exported with Recalculate Normals.")
+		options = dict(options, blendShapeExportMode=1)
 	if gameName in BLEND_SHAPE_MODE_GAMES:
 		from .mhwilds_blendshape import set_export_mode
 		selectedBlendShapeMode = int(options.get("blendShapeExportMode", -1))

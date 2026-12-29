@@ -128,7 +128,8 @@ class WeightCodecChecks(unittest.TestCase):
 		self.assertEqual(codec.meshFileVersionToGameNameDict[260421070], "DD2")
 		self.assertEqual(codec.meshFileVersionToInternalVersionDict[260421070], 251205828)
 		self.assertTrue(parse._mesh_supports_blend_shapes(types.SimpleNamespace(meshVersion=241111606)))
-		self.assertFalse(parse._mesh_supports_blend_shapes(types.SimpleNamespace(meshVersion=230110883)))
+		self.assertTrue(parse._mesh_supports_blend_shapes(types.SimpleNamespace(meshVersion=230110883)))
+		self.assertFalse(parse._mesh_supports_blend_shapes(types.SimpleNamespace(meshVersion=230517984)))
 
 
 if __name__ == "__main__":

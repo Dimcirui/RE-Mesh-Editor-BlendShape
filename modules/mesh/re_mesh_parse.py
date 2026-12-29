@@ -16,8 +16,9 @@ BLEND_SHAPE_MESH_VERSIONS = frozenset((
 	VERSION_MHWILDS_BETA,
 	VERSION_MHWILDS,
 ))
-# RE4 stores LOD0 blend rows as absolute float16 (dx, dy, dz, 0).
+# RE4 and SF6 store blend rows as absolute float16 (dx, dy, dz, 0).
 RE4_BLEND_SHAPE_MESH_VERSIONS = frozenset((
+	VERSION_SF6,
 	VERSION_RE4,
 ))
 # RE9 and Onimusha WotS use Wilds' packed rows and tables, but not its normal
@@ -336,7 +337,16 @@ def ReadBlendShapeRE4Buffer(blendShapeBuffer,tags):
 	"""Decode RE4's 8-byte rows: float16 x, y, z delta and an unused zero."""
 	usableSize = (len(blendShapeBuffer) // 8) * 8
 	rows = np.frombuffer(blendShapeBuffer[:usableSize], dtype="<f2").reshape((-1, 4))
-	return rows[:, :3].astype(np.float32)
+	deltas = rows[:, :3].astype(np.float32)
+	# Vanilla SF6 esf025_003_01 has a few NaN rows.
+	deltas[~np.isfinite(deltas).all(axis=1)] = 0.0
+	return deltas
+
+def ReadBlendShapeFloat32Buffer(blendShapeBuffer,tags):
+	"""Decode SF6's 16-byte rows (unknFlag 2): float32 x, y, z delta and one unused value."""
+	usableSize = (len(blendShapeBuffer) // 16) * 16
+	rows = np.frombuffer(blendShapeBuffer[:usableSize], dtype="<f4").reshape((-1, 4))
+	return rows[:, :3].copy()
 
 def ApplyBlendShapeAABBToDecodedRows(
 	decodedRows, aabbEntry, blendShapeTyping, useSymmetricScale=False
@@ -618,11 +628,14 @@ def _parseLODStructureWithBlendShapes(
 				int(reMesh.meshVersion) in RE4_BLEND_SHAPE_MESH_VERSIONS
 				and int(getattr(blendData, "unknFlag", 1)) != 0
 			)
+			isSF6 = int(reMesh.meshVersion) == VERSION_SF6
 			is888 = int(getattr(blendData, "padding1", 0) or 0) == 3
 			isMHRSB = int(reMesh.meshVersion) in MHRSB_BLEND_SHAPE_MESH_VERSIONS
 			if isMHRSB:
 				# Decoded per body by _parseMHRSBBlendShapes below.
 				reader = None
+			elif isSF6 and int(getattr(blendData, "unknFlag", 1)) == 2:
+				reader = ReadBlendShapeFloat32Buffer
 			elif isRE4Float16:
 				reader = ReadBlendShapeRE4Buffer
 			elif is888:
@@ -808,6 +821,15 @@ def _parseLODStructureWithBlendShapes(
 				)
 				activeCount = 0
 			payloadCursor = 0
+			# SF6 higher LODs order their channels freely; their own
+			# "_LOD<n>" names follow those of the LODs before them.
+			nameBase = 0
+			if isSF6 and lodIndex > 0:
+				nameBase = sum(
+					int(target.blendShapeNum)
+					for body in reMesh.blendShapeHeader.blendShapeList[:lodIndex]
+					for target in body.blendTargetList
+				)
 			for targetIndex, target in enumerate(targets[:activeCount]):
 				entries = list(
 					getattr(target, "subMeshEntryList", []) or []
@@ -859,7 +881,8 @@ def _parseLODStructureWithBlendShapes(
 				)
 				for channelIndex in range(channelCount):
 					remapIndex = (
-						int(getattr(target, "blendSSIndex", 0) or 0)
+						nameBase
+						+ int(getattr(target, "blendSSIndex", 0) or 0)
 						+ channelIndex
 					)
 					if remapIndex >= len(reMesh.blendShapeNameRemapList):
@@ -868,6 +891,8 @@ def _parseLODStructureWithBlendShapes(
 					if rawNameIndex >= len(reMesh.rawNameList):
 						continue
 					shapeName = reMesh.rawNameList[rawNameIndex]
+					if nameBase:
+						shapeName = shapeName.replace(f"_LOD{lodIndex}", "")
 					if entries:
 						running = 0
 						for entry in entries:

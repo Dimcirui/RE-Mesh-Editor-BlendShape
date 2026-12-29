@@ -37,6 +37,17 @@ that cut through submeshes are vanilla (chd000_00, sm61_344_00), and a
 higher LODs carry shape keys LOD0 keeps the vanilla layout and is split only
 past PAYLOAD_ROW_LIMIT, with the smallest target cap that fits; the game
 applies no shape key of a mesh whose payload rows pass that limit.
+
+Street Fighter 6 uses the same layout (survey of all 183 vanilla meshes with
+blend shapes, 2026-12-28), with these differences:
+- the header hash is 0;
+- blendS holds one int per active target, all -1 on LOD0 (RE4's three ints are
+  the one-target case of it with padding);
+- every body has unknFlag 1 and normal tables, so there is no keep-normals
+  layout to follow; esf029_001_01 alone has unknFlag 2 (16-byte float32 rows);
+- LOD0 already has many active targets, and higher LODs list their channels in
+  an order of their own: blendSS[LOD0 channel] is the channel of this LOD;
+- the largest payload is 8066508 rows, below PAYLOAD_ROW_LIMIT.
 """
 
 import struct
@@ -154,7 +165,7 @@ def _whole_submesh_targets(submeshes, keep_normals, channel_order):
 	runs = _submesh_runs(mask, ranges)
 	if len(runs) > wilds.MAX_TARGET_ENTRIES:
 		raise RuntimeError(
-			f"RE4 blend target needs {len(runs)} vertex runs, "
+			f"Blend target needs {len(runs)} vertex runs, "
 			f"more than {wilds.MAX_TARGET_ENTRIES}"
 		)
 	return lo, valid, [(runs, channels)]
@@ -302,7 +313,7 @@ def _lod_shape_names(lod, parsed_to_mesh_info):
 
 def _raise_row_limit(built):
 	mesh_format.raiseError(
-		f"RE4 shape keys need {_body_rows(built[1])} payload rows even split "
+		f"Shape keys need {_body_rows(built[1])} payload rows even split "
 		f"into {len(built[1])} targets; the game applies no shape key past "
 		f"{PAYLOAD_ROW_LIMIT} rows ({PAYLOAD_ROW_LIMIT * ROW_BYTES // 2**20} MiB). "
 		"Remove shape keys or the vertices they move:\n"
@@ -333,7 +344,7 @@ def _build_lod0(lod, parsed_to_mesh_info, keep_normals, keep_lods):
 	else:
 		_raise_row_limit(built)
 	mesh_format.raiseWarning(
-		f"RE4 shape keys over whole submeshes need {whole_rows} payload rows, "
+		f"Shape keys over whole submeshes need {whole_rows} payload rows, "
 		f"more than the game's {PAYLOAD_ROW_LIMIT}; LOD0 was split into "
 		f"{len(built[1])} targets ({_body_rows(built[1])} rows):\n"
 		+ _row_limit_report(built[1], built[2])
@@ -341,8 +352,11 @@ def _build_lod0(lod, parsed_to_mesh_info, keep_normals, keep_lods):
 	return built
 
 
-def build_re4_blend_shape_plan(parsed_mesh, parsed_to_mesh_info):
-	"""Build the blend bodies, their name list and the payload."""
+def build_re4_blend_shape_plan(
+	parsed_mesh, parsed_to_mesh_info, version=mesh_format.VERSION_RE4
+):
+	"""Build the blend bodies, their name list and the payload (RE4 or SF6)."""
+	is_sf6 = version == mesh_format.VERSION_SF6
 	lods = wilds._list_or_empty(getattr(parsed_mesh, "mainMeshLODList", None))
 	if not lods:
 		return None
@@ -383,7 +397,7 @@ def build_re4_blend_shape_plan(parsed_mesh, parsed_to_mesh_info):
 				)
 		if reason:
 			mesh_format.raiseWarning(
-				f"RE4 shape keys exported for LOD0-LOD{lod_index - 1} only; "
+				f"Shape keys exported for LOD0-LOD{lod_index - 1} only; "
 				f"LOD{lod_index} skipped because {reason}"
 			)
 			break
@@ -392,14 +406,14 @@ def build_re4_blend_shape_plan(parsed_mesh, parsed_to_mesh_info):
 
 	header = mesh_format.BlendShapeHeader()
 	header.zero = 0
-	header.hash = BLEND_HEADER_HASH
+	header.hash = 0 if is_sf6 else BLEND_HEADER_HASH
 	header.blendShapeList = []
 	remap_names = list(base_names)
 	payload = bytearray()
 	row = 0
 	for body_index, (body, active, names) in enumerate(bodies):
 		if body_index == 0:
-			body.blendS = [-1, 0, 0]
+			body.blendS = [-1] * len(active) if is_sf6 else [-1, 0, 0]
 			body.blendSSList = [-1] * len(names)
 		else:
 			# Higher LODs follow the LOD0 channel with the same index.
@@ -488,7 +502,7 @@ def _warn_lane_overflow(face_table, lod_range):
 				break
 	if starts:
 		mesh_format.raiseWarning(
-			"RE4 normal recalculation: LOD0 submeshes starting at vertex "
+			"Normal recalculation: LOD0 submeshes starting at vertex "
 			+ ", ".join(str(value) for value in starts)
 			+ " have more than 1024 distinct vertices in one 512-triangle block "
 			"(unconnected triangles). Their recalculated normals may be wrong "

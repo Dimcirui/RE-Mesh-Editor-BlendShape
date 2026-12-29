@@ -30,6 +30,7 @@ rows, import and fallback to the regular layout.
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_game_hints_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_packed_masks_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_re4_skin_weights_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sf6_blendshape_blender.py
 ```
 
 - `test_meshfix_blender.py`: rotated custom normals on import, DD2 secondary
@@ -44,6 +45,9 @@ rows, import and fallback to the regular layout.
   submeshes of equal size (RE9, Wilds, Onimusha), MH Rise
   shape key export (both modes, empty channels kept), shape
   key names longer than Blender's 63 bytes kept through import and export.
+- `test_sf6_blendshape_blender.py`: SF6 shape key export (vanilla layout, Keep
+  Normals written as Recalculate Normals, export operator), LOD names, float32
+  and NaN rows on import.
 - `test_re4_skin_weights_blender.py`: RE4 export with 6 and 12 weights over 320
   bones, layout kept on reimport, weight limits, batch options, weights written
   largest first, weight counts read from MMTR files, template weight tables
