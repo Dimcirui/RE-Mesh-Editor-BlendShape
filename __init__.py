@@ -180,7 +180,13 @@ from .modules.fbxskel.re_fbxskel_propertyGroups import (
 #sfur
 from .modules.sfur.blender_re_sfur import importSFurFile,exportSFurFile
 from .modules.sfur.blender_sfur_preview import WM_OT_RemoveSFurPreview,register_preview,unregister_preview
-from .modules.sfur.blender_sfur_groom import SFurCombItem,SFurGroomPropertyGroup,WM_OT_SFurComb,WM_OT_SFurStartComb,WM_OT_SFurClearComb,WM_OT_SFurSetupMesh,register_groom,unregister_groom
+from .modules.sfur.blender_sfur_groom import SFurCombItem,SFurGroomPropertyGroup,WM_OT_SFurComb,WM_OT_SFurStartComb,WM_OT_SFurClearComb,register_groom,unregister_groom
+from .modules.sfur.blender_sfur_plant import WM_OT_SFurStartPlanting
+from .modules.sfur.blender_sfur_tile import SFurTilePropertyGroup
+from .modules.sfur.blender_sfur_shape import SFurShapePropertyGroup,WM_OT_SFurAddShape,WM_OT_SFurSaveShape
+from .modules.sfur.blender_sfur_canvas import WM_OT_SFurOpenCanvas,WM_OT_SFurDrawShape,WM_OT_SFurCloseCanvas,WM_OT_SFurFillCanvas
+from .modules.sfur.blender_sfur_mask import SFurMaskPropertyGroup,WM_OT_SFurPaintMask,WM_OT_SFurClearMask
+from .modules.sfur.blender_sfur_create import WM_OT_SFurSetupMesh
 from .modules.sfur.blender_sfur_bake import SFurBakeItem,WM_OT_SFurBake
 from .modules.sfur.re_sfur_operators import (
 	WM_OT_NewSFurHeader,
@@ -1974,6 +1980,18 @@ classes = [
 	WM_OT_SFurSetupMesh,
 	SFurBakeItem,
 	WM_OT_SFurBake,
+	SFurTilePropertyGroup,
+	SFurMaskPropertyGroup,
+	SFurShapePropertyGroup,
+	WM_OT_SFurAddShape,
+	WM_OT_SFurSaveShape,
+	WM_OT_SFurOpenCanvas,
+	WM_OT_SFurDrawShape,
+	WM_OT_SFurCloseCanvas,
+	WM_OT_SFurFillCanvas,
+	WM_OT_SFurPaintMask,
+	WM_OT_SFurClearMask,
+	WM_OT_SFurStartPlanting,
 	#ui panels
 	OBJECT_PT_SFurObjectModePanel,
 	OBJECT_PT_SFurEntryPanel,

@@ -45,6 +45,8 @@ def draw_fur_mesh(layout,context):
 	"""Everything about the fur of the active mesh, in the sidebar and in Object properties."""
 	from .blender_sfur_groom import fur_entries,fur_slots,panel_mesh
 	from .blender_sfur_preview import draw_controls
+	from .blender_sfur_tile import draw_settings as draw_strand_settings
+	from .blender_sfur_mask import draw_settings as draw_mask_settings
 	entries = fur_entries(context)
 	obj = panel_mesh(context)
 	obj_entry = context.active_object if context.active_object is not None and context.active_object.get("~TYPE") == "RE_SFUR_ENTRY" else None
@@ -64,6 +66,8 @@ def draw_fur_mesh(layout,context):
 			row = layout.row(align = True)
 			op(row, "re_sfur.start_comb",icon = "BRUSH_DATA")
 			op(row, "re_sfur.clear_comb",icon = "LOOP_BACK")
+			draw_strand_settings(layout,obj)
+			draw_mask_settings(layout,obj)
 			op(layout, "re_sfur.bake_groom",icon = "RENDER_STILL")
 			draw_controls(layout,context)
 		for entry in used:

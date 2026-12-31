@@ -139,6 +139,9 @@ class WM_OT_ApplyMDFToMeshCollection(Operator):
 					bpy.data.materials.remove(material)
 			"""
 			importMDF(mdfFile, meshMaterialDict,bpy.context.scene.re_mdf_toolpanel.loadUnusedTextures,bpy.context.scene.re_mdf_toolpanel.loadUnusedProps,bpy.context.scene.re_mdf_toolpanel.useBackfaceCulling,bpy.context.scene.re_mdf_toolpanel.reloadCachedTextures,chunkPath = modDir,gameName = bpy.context.scene.re_mdf_toolpanel.activeGame,arrangeNodes = True)
+			#Planted fur has a strand texture of its own, which the new node graphs do not know.
+			from ..sfur.blender_sfur_plant import on_history
+			on_history()
 			self.report({"INFO"},"Applied MDF to mesh collection.")
 		else:
 			self.report({"ERROR"},"Invalid mesh or MDF collection.")

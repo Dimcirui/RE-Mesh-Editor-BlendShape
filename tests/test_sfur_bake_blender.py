@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as folder:
     try:
         bpy.ops.re_sfur.bake_groom()
     except RuntimeError as error:
-        assert 'Nothing is combed' in str(error) or '梳理' in str(error)
+        assert 'Nothing is' in str(error) or '梳理' in str(error)
     else:
         raise AssertionError('baked without combing')
     print('PASS nothing to bake is reported')

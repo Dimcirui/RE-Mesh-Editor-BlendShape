@@ -295,12 +295,6 @@ every = groom.comb_targets(bpy.context, refresh=True)
 assert tail in every and skin in every and plain not in every
 print('PASS the meshes to comb follow the selection')
 
-chosen(plain)
-plain.data.materials.append(bpy.data.materials.new('New Fur'))
-assert bpy.ops.re_sfur.setup_mesh() == {'FINISHED'}
-assert groom.is_fur(plain, groom.fur_entries(bpy.context))
-print('PASS a mesh gets a shell fur entry from its material')
-
 addon_utils.disable(REPO.name)
 assert not hasattr(bpy.types.Scene, 're_sfur_groom')
 addon_utils.enable(REPO.name)

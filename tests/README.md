@@ -34,6 +34,11 @@ rows, import and fallback to the regular layout.
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_preview_games_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_groom_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_bake_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_plant_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_create_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_tile_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_mask_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_canvas_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_image_to_dds_blender.py
 ```
 
@@ -94,9 +99,23 @@ rows, import and fallback to the regular layout.
   falloff, results independent of the number of steps, storage on the mesh,
   rotated, posed and mirrored objects, direction lines equal to the preview's
   shell direction, vertex-count modifiers reported, only fur faces combed,
-  start from the grooming texture, meshes chosen by the selection, shell fur
-  entry made from a material, length brush down to none and back, smoothing
+  start from the grooming texture, meshes chosen by the selection, length brush down to none and back, smoothing
   across UV seams and on curved surfaces, unregister and register.
+- `test_sfur_plant_blender.py`: planted shell fur: hairs round on stretched UVs and
+  continued across seams, pulling out equal to planting the rest, fill /
+  replace / add modes, planting mask, undo, the
+  working copy with its own material, saving and loading.
+- `test_sfur_tile_blender.py`: tiled strands: seamless pattern, tiling from the UV scale,
+  XY ratio, switching to planting by hand and back, BC3 TEX, undo and loading.
+- `test_sfur_mask_blender.py`: fur mask: gray as gaps, white, black and image bases, painting on
+  the surface, undo, loading, and the alpha map baked with its other channels kept.
+- `test_sfur_canvas_blender.py`: flat canvas of the tile and drawn hair shapes: planting and
+  pulling across the border, automatic fill, undo, the shape library, loading, closing
+- `test_sfur_create_blender.py`: shell fur created on an ordinary mesh, on one
+  that is fur already and on one without material: fur material added to the
+  MDF collection, SFur collection reused or created, copy of the mesh. Planted
+  fur baked to TEX: every mip level read back, MDF binding, meshes that share a
+  material.
 - `test_sfur_bake_blender.py`: combed fur baked to TEX and read back (MH Wilds,
   RE4, RE9, Onimusha), red along +U and green along +V, fur length kept from
   the current texture or baked when painted, materials that shared a texture, overlapping UVs, texture

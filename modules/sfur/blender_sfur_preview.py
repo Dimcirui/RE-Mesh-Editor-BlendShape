@@ -14,11 +14,14 @@ from ..mdf.blender_mhwilds_fur import fur_surface_node
 from .sfur_preview_math import bilinear_repeat, generate_shells, groom_from_vectors, normalize
 
 TYPE = 'RE_SFUR_PREVIEW'
+CANVAS = 'RE_SFUR_CANVAS'
+HELPERS = (TYPE, CANVAS)
 #Shell geometry is the same in all four, see each game's systems/shader/shellFur/shellFur.sdf.
 GAMES = {'MHWILDS':'Monster Hunter Wilds','ONIWOTS':'Onimusha: Way of the Sword','RE4':'Resident Evil 4','RE9':'Resident Evil 9'}
 MAX_CORNERS = 2_000_000
 MIN_OFFSET = 1e-6 #metres
 LAYER_GAP = 5e-5 #metres
+INSET = 're_sfur_inset' #how far the mesh lies below the surface it was copied from
 MIN_DELAY, MAX_DELAY, LIVE_COST = .15, .8, .1 #seconds
 _busy = False
 _pending = {}
@@ -281,7 +284,8 @@ def build_mesh(source, entry, context, target=None):
         starts=np.cumsum(face_totals)-face_totals
         face_of=np.repeat(np.arange(len(face_totals)),face_totals)
         shells=[np.array(a,dtype=np.float32).reshape(count,corner_count,3) for a in (positions,normals,tangents,bitangents)]
-        bare=bare_corners(shells[0],pos,starts,face_of)
+        lowest=lowest_offsets(count,source.data.get(INSET,0.))
+        bare=bare_corners(shells[0],pos,starts,face_of,lowest)
         if not settings.shellHeight and bare[0].all():
             #Nothing the length brush could grow; keep the preview empty.
             count=0;hvalues=[];shells=[a[:0] for a in shells]
@@ -304,9 +308,10 @@ def build_mesh(source, entry, context, target=None):
         if len(totals):
             new.polygons.foreach_set('material_index',np.tile(face_slots,count))
             new.polygons.foreach_set('use_smooth',np.ones(len(totals),dtype=bool))
-        for layer in mesh.uv_layers:
+        #The materials find UV maps by these names, the game by their order.
+        for index,layer in enumerate(mesh.uv_layers):
             uv=np.empty(len(mesh.loops)*2,dtype=np.float32);layer.data.foreach_get('uv',uv)
-            copy=new.uv_layers.new(name=layer.name)
+            copy=new.uv_layers.new(name=f'UVMap{index}')
             copy.data.foreach_set('uv',np.tile(uv.reshape(-1,2)[loop_ids],(count,1)).ravel())
         for attr in mesh.color_attributes:
             if attr.domain not in ('POINT','CORNER'):continue
@@ -323,13 +328,13 @@ def build_mesh(source, entry, context, target=None):
         if count:
             new.normals_split_custom_set(shells[1].reshape(-1,3).tolist())
             #After the normals, which are stored relative to the shape of the face.
-            new.vertices.foreach_set('co',drawn_positions(shells[0],bare,pos,norm,starts,face_of).ravel())
+            new.vertices.foreach_set('co',drawn_positions(shells[0],bare,pos,norm,starts,face_of,lowest).ravel())
         new.update()
         if count:
             live={m.session_uid for m in bpy.data.meshes}
             for uid in [uid for uid in _shell_data if uid not in live]:del _shell_data[uid]
             _shell_data[new.session_uid]={'corners':(pos,norm,tangent,bitangent),'vertex_ids':vertex_ids,'parts':parts,'arrays':shells,
-                'bare':bare,'starts':starts,'face_of':face_of}
+                'bare':bare,'lowest':lowest,'starts':starts,'face_of':face_of}
         return new
     except Exception:
         if new and new != target and new.users == 0:bpy.data.meshes.remove(new)
@@ -338,16 +343,21 @@ def build_mesh(source, entry, context, target=None):
     finally:evaluated.to_mesh_clear()
 
 
-def bare_corners(positions, base, starts, face_of):
+def lowest_offsets(count, inset):
+    """Smallest distance of every shell from its base mesh."""
+    return LAYER_GAP*np.arange(1,count+1)+(inset and inset+LAYER_GAP)
+
+
+def bare_corners(positions, base, starts, face_of, lowest):
     """Two masks (shell, corner): faces without fur length, and other corners closer to the
-    base mesh than LAYER_GAP allows. starts: first corner of every face."""
+    base mesh than allowed. starts: first corner of every face."""
     if not len(positions):return np.zeros((2,0,len(face_of)),dtype=bool)
     offset=np.stack([np.linalg.norm(p-base,axis=1) for p in positions])
     bald=(np.maximum.reduceat(offset,starts,axis=1) < MIN_OFFSET)[:,face_of]
-    return np.stack((bald,(offset < LAYER_GAP*np.arange(1,len(positions)+1)[:,None]) & ~bald))
+    return np.stack((bald,(offset < lowest[:,None]) & ~bald))
 
 
-def drawn_positions(positions, bare, base, normal, starts, face_of):
+def drawn_positions(positions, bare, base, normal, starts, face_of, lowest):
     """EEVEE draws black where shells lie at the same depth as each other or the base mesh.
     A face with no fur length shrinks to a point, which is not drawn and which the length
     brush can bring back; where fur runs out within a face, the shells stay slightly apart."""
@@ -356,7 +366,7 @@ def drawn_positions(positions, bare, base, normal, starts, face_of):
     shell,corner=np.nonzero(bare[0])
     result[shell,corner]=base[starts[face_of[corner]]]
     shell,corner=np.nonzero(bare[1])
-    result[shell,corner]=base[corner]+normal[corner]*(LAYER_GAP*(shell[:,None]+1))
+    result[shell,corner]=base[corner]+normal[corner]*lowest[shell][:,None]
     return result
 
 
@@ -384,8 +394,8 @@ def comb_shells(source, vectors, lengths, changed):
         rows=np.flatnonzero(faces[face_of])
         if len(rows):
             part_of=np.cumsum(faces)[face_of[rows]]-1
-            bare[:,:,rows]=bare_corners(arrays[0][:,rows],base[rows],np.searchsorted(part_of,np.arange(faces.sum())),part_of)
-        mesh.vertices.foreach_set('co',drawn_positions(arrays[0],bare,base,data['corners'][1],starts,face_of).ravel())
+            bare[:,:,rows]=bare_corners(arrays[0][:,rows],base[rows],np.searchsorted(part_of,np.arange(faces.sum())),part_of,data['lowest'])
+        mesh.vertices.foreach_set('co',drawn_positions(arrays[0],bare,base,data['corners'][1],starts,face_of,data['lowest']).ravel())
         for name,values in zip(('re_sfur_normal','re_sfur_tangent','re_sfur_bitangent'),arrays[1:]):
             mesh.attributes[name].data.foreach_set('vector',values.ravel())
         mesh.update()
@@ -409,7 +419,8 @@ def _discard(obj):
 
 def sync_visibility(obj, source):
     if obj.hide_render != source.hide_render:obj.hide_render=source.hide_render
-    hidden=not source.visible_get()
+    #Without the 3D view of the context: its local view may show something else.
+    with bpy.context.temp_override(area=None,region=None):hidden=not source.visible_get()
     if obj.hide_get() != hidden:obj.hide_set(hidden)
 
 
@@ -532,6 +543,8 @@ def on_depsgraph(scene, depsgraph):
     for update in depsgraph.updates:
         item=update.id.original
         if isinstance(item,bpy.types.Image):
+            #The planting brush only changes the strand pattern, not the shells.
+            if item.get('re_sfur_plant_size'):continue
             _image_pixels.clear();request_update()
         for obj in active:
             source=obj.get('re_sfur_source')

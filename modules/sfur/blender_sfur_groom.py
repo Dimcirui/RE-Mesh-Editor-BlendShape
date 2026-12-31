@@ -47,7 +47,38 @@ class SFurGroomPropertyGroup(bpy.types.PropertyGroup):
         ('COMB', 'Comb', 'Turn the fur along the stroke', 'STRANDS', 0),
         ('LENGTH', 'Length', 'Lengthen the fur, or shorten it while holding Ctrl. At 0 there is no fur. '
             'The full length is the Shell Height of the SFur entry', 'FULLSCREEN_ENTER', 1),
-        ('SMOOTH', 'Smooth', 'Even out direction and length. Holding Shift does the same with the other brushes', 'SMOOTHCURVE', 2)])
+        ('SMOOTH', 'Smooth', 'Even out direction and length. Holding Shift does the same with the other brushes', 'SMOOTHCURVE', 2),
+        ('PLANT', 'Plant', 'Plant fur of the chosen shape, or pull it out while holding Ctrl', 'OUTLINER_OB_CURVES', 3),
+        ('MASK', 'Mask', 'Paint where fur grows. Holding Ctrl does the opposite', 'MOD_MASK', 4)])
+    canvasWidth: bpy.props.FloatProperty(name='Relative Width', description='Hair width of the brush on the canvas. 1 is the width of the hairs in the panel',
+        default=1, min=.25, max=8, soft_max=4, precision=2)
+    shapeHeight: bpy.props.FloatProperty(name='Hair Height', description='Height of a drawn hair. 1 is the full length', default=1, min=.05, max=1, subtype='FACTOR')
+    maskPaint: bpy.props.EnumProperty(name='Paint', default='BARE', items=[
+        ('BARE', 'Remove Fur', 'Darken the mask'),
+        ('GROW', 'Grow Fur', 'Lighten the mask')])
+    maskStrength: bpy.props.FloatProperty(name='Mask Strength', description='At 1 one stroke removes or grows all fur, below that it only thins it out or fills it up',
+        default=1, min=.01, max=1, subtype='FACTOR')
+    plantShape: bpy.props.EnumProperty(name='Shape', default='TUFT', items=[
+        ('SINGLE', 'Single Hair', 'One pointed hair'),
+        ('TUFT', 'Tuft', 'Seven hairs close together, the middle one longest'),
+        ('DOWN', 'Down', 'A small patch of fine, soft hairs'),
+        ('CUSTOM', 'Custom', 'A shape you draw yourself')])
+    plantCustom: bpy.props.StringProperty(name='Custom Shape', description='Drawn hair shape to use')
+    plantMode: bpy.props.EnumProperty(name='Mode', default='FILL', items=[
+        ('FILL', 'Fill', 'Plant only where there is room between the plants'),
+        ('REPLACE', 'Replace', 'Pull out what the brush passes over and plant the current shape instead'),
+        ('ADD', 'Add', 'Plant between and over the existing plants, one layer per stroke')])
+    plantSize: bpy.props.FloatProperty(name='Hair Width', description='Width of one hair at the root, in millimetres',
+        default=2, min=.2, max=30, soft_max=8, precision=1)
+    plantGap: bpy.props.FloatProperty(name='Spacing', description='Distance between the plants. At 1 they just touch',
+        default=1, min=.5, max=10, soft_max=4)
+    plantLength: bpy.props.FloatProperty(name='Hair Length', description='Length of the planted hairs. 1 is the full length at that place',
+        default=.9, min=.05, max=1, subtype='FACTOR')
+    plantRandom: bpy.props.FloatProperty(name='Random', description='How much the hairs differ in length and width',
+        default=.35, min=0, max=1, subtype='FACTOR')
+    plantMask: bpy.props.PointerProperty(name='Mask', type=bpy.types.Image,
+        description='Image over the UV map of the mesh that limits planting. White grows fur, black none, gray grows it thinner. Pulling out ignores it')
+    plantMaskInvert: bpy.props.BoolProperty(name='Invert Mask', description='Grow fur where the mask is black')
     groomRadius: bpy.props.IntProperty(name='Radius', description='Brush radius in pixels',
         default=50, min=1, max=1000, soft_max=300, subtype='PIXEL')
     groomStrength: bpy.props.FloatProperty(name='Strength', description='How quickly the brush changes the fur',
@@ -168,7 +199,7 @@ def fur_slots(obj, entries):
 
 
 def is_fur(obj, entries):
-    return (obj is not None and obj.type == 'MESH' and obj.get('~TYPE') != preview.TYPE and obj.visible_get()
+    return (obj is not None and obj.type == 'MESH' and obj.get('~TYPE') not in preview.HELPERS and obj.visible_get()
             and len(obj.data.polygons) > 0 and bool(fur_slots(obj, entries)))
 
 
@@ -385,9 +416,9 @@ def panel_mesh(context):
     if obj is None:
         return None
     if obj.get('~TYPE') == 'RE_SFUR_ENTRY':
-        return next((o for o in context.scene.objects if o.type == 'MESH' and o.get('~TYPE') != preview.TYPE
+        return next((o for o in context.scene.objects if o.type == 'MESH' and o.get('~TYPE') not in preview.HELPERS
             and any(preview.matching_material(s.material, obj.re_sfur_data.materialName) for s in o.material_slots)), None)
-    if obj.get('~TYPE') == preview.TYPE:
+    if obj.get('~TYPE') in preview.HELPERS:
         return obj.get('re_sfur_source')
     return obj if obj.type == 'MESH' else None
 
@@ -427,7 +458,7 @@ def redraw(context):
 
 def draw_lines():
     context = bpy.context
-    if not tool_active(context) or not context.space_data.overlay.show_overlays:
+    if not tool_active(context) or not context.space_data.overlay.show_overlays or context.scene.re_sfur_groom.groomBrush in {'PLANT', 'MASK'}:
         return
     surfaces = []
     for obj in comb_targets(context):
@@ -488,6 +519,9 @@ class Stroke:
             self.pending[index] = True
             self.changed = True
 
+    def store(self):
+        self.surface.write(self.obj.data)
+
     def restore(self):
         if self.changed:
             surface = self.surface
@@ -503,7 +537,7 @@ class WM_OT_SFurComb(bpy.types.Operator):
     bl_options = {'UNDO'}
 
     smooth: bpy.props.BoolProperty(name='Smooth', description='Smooth instead of using the current brush', options={'SKIP_SAVE'})
-    invert: bpy.props.BoolProperty(name='Shorten', description='Shorten with the length brush', options={'SKIP_SAVE'})
+    invert: bpy.props.BoolProperty(name='Invert', description='Shorten with the length brush, pull out with the planting brush', options={'SKIP_SAVE'})
 
     @classmethod
     def poll(cls, context):
@@ -513,8 +547,24 @@ class WM_OT_SFurComb(bpy.types.Operator):
         #After an undo the shells are rebuilt with a delay; the stroke needs them now.
         if preview._pending:
             preview.flush_updates(True)
-        self.strokes = []
-        for obj in comb_targets(context, refresh=True):
+        self.brush = 'SMOOTH' if self.smooth else context.scene.re_sfur_groom.groomBrush
+        self.strokes, tiled = [], False
+        canvas = plant.canvas.shown(context)
+        if canvas is not None:
+            self.brush = 'CANVAS'
+            try:
+                self.strokes.append(plant.canvas.make_stroke(canvas, self.smooth))
+            except ValueError as error:
+                self.report({'ERROR'}, str(error))
+                return {'CANCELLED'}
+        for obj in comb_targets(context, refresh=True) if canvas is None else ():
+            if self.brush == 'PLANT' and not plant.is_planted(obj.data):
+                continue
+            if self.brush == 'PLANT' and plant.tile.is_tiled(plant.tile.fur_material(obj)):
+                tiled = True
+                continue
+            if self.brush == 'MASK' and not plant.mask.is_masked(plant.tile.fur_material(obj)):
+                continue
             if obj.data.library is not None:
                 self.report({'WARNING'}, T('Linked meshes cannot be combed') + ': ' + obj.name)
                 continue
@@ -527,14 +577,26 @@ class WM_OT_SFurComb(bpy.types.Operator):
             if surface.warning:
                 self.report({'WARNING'}, T('The grooming texture could not be read, combing starts from upright fur: ') + surface.warning)
                 surface.warning = None
-            self.strokes.append(Stroke(obj, surface))
+            try:
+                self.strokes.append({'PLANT': plant.PlantStroke, 'MASK': plant.mask.MaskStroke}.get(self.brush, Stroke)(obj, surface))
+            except ValueError as error:
+                self.report({'ERROR'}, str(error))
+                return {'CANCELLED'}
+        if not self.strokes and self.brush == 'PLANT':
+            self.report({'WARNING'}, T('The planting brush needs the By Hand mode, switch in the fur panel') if tiled else T('Click Make Strands in the panel of the mesh first'))
+            return {'CANCELLED'}
+        if not self.strokes and self.brush == 'MASK':
+            self.report({'WARNING'}, T('Turn on the mask in the fur panel first'))
+            return {'CANCELLED'}
         if not self.strokes:
             self.report({'WARNING'}, T('No visible mesh has shell fur. Add a shell fur entry whose material name matches the fur material.'))
             return {'CANCELLED'}
-        self.brush = 'SMOOTH' if self.smooth else context.scene.re_sfur_groom.groomBrush
         self.at_limit = False
         self.next_update = 0.
         self.last = np.array((event.mouse_region_x, event.mouse_region_y), dtype=float)
+        if self.brush in {'PLANT', 'MASK', 'CANVAS'}:
+            self.dab(context, self.last, self.last, context.scene.re_sfur_groom.groomRadius, 1.)
+            self.update_shells(force=True)
         context.window_manager.modal_handler_add(self)
         return {'RUNNING_MODAL'}
 
@@ -564,7 +626,7 @@ class WM_OT_SFurComb(bpy.types.Operator):
             with preview.updates_paused():
                 for stroke in self.strokes:
                     if stroke.changed:
-                        stroke.surface.write(stroke.obj.data)
+                        stroke.store()
                 context.view_layer.update()
         finally:
             _writing = False
@@ -604,8 +666,8 @@ class WM_OT_SFurComb(bpy.types.Operator):
         region, view = context.region, context.region_data
         origin = view3d_utils.region_2d_to_origin_3d(region, view, end)
         into = view3d_utils.region_2d_to_vector_3d(region, view, end).normalized()
-        hits = [stroke.surface.tree.ray_cast(origin, into) for stroke in self.strokes]
-        hits = [hit for hit in hits if hit[0] is not None]
+        every = [stroke.surface.tree.ray_cast(origin, into) for stroke in self.strokes]
+        hits = [hit for hit in every if hit[0] is not None]
         if not hits:
             return
         center = min(hits, key=lambda hit: hit[3])[0]
@@ -613,6 +675,11 @@ class WM_OT_SFurComb(bpy.types.Operator):
         here = at(end)
         world_radius = (at(end + (radius, 0)) - here).length
         settings = context.scene.re_sfur_groom
+        if self.brush in {'PLANT', 'MASK', 'CANVAS'}:
+            #Only the mesh under the cursor.
+            stroke, hit = min(((s, h) for s, h in zip(self.strokes, every) if h[0] is not None), key=lambda item: item[1][3])
+            stroke.dab(context, end, hit, world_radius, radius, self.invert, *((pressure,) if self.brush != 'PLANT' else ()))
+            return
         for stroke in self.strokes:
             surface = stroke.surface
             travel, strength = np.linalg.norm(end - start) / radius, settings.groomStrength * 3 * pressure
@@ -693,36 +760,6 @@ class WM_OT_SFurStartComb(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class WM_OT_SFurSetupMesh(bpy.types.Operator):
-    bl_idname = 're_sfur.setup_mesh'
-    bl_label = 'Add Shell Fur to This Mesh'
-    bl_description = ('Add a shell fur entry for the active material of the active mesh.\n'
-        'An SFur collection is created when there is none')
-    bl_options = {'UNDO'}
-
-    @classmethod
-    def poll(cls, context):
-        obj = context.active_object
-        return obj is not None and obj.type == 'MESH' and obj.active_material is not None and obj.get('~TYPE') != preview.TYPE
-
-    def execute(self, context):
-        from .blender_re_sfur import createCurveEmpty, createSFurCollection
-        obj, panel = context.active_object, context.scene.re_mdf_toolpanel
-        name = logical_name(obj.active_material)
-        parent = next((c for c in obj.users_collection if c.get('~TYPE') == 'RE_MESH_COLLECTION'), None) or obj.users_collection[0]
-        if panel.meshCollection is None and parent != context.scene.collection:
-            panel.meshCollection = parent
-        if panel.sFurCollection is None:
-            createSFurCollection(parent.name.split('.mesh')[0] + '.sfur')
-        used = [o for o in panel.sFurCollection.all_objects if o.get('~TYPE') == 'RE_SFUR_ENTRY']
-        if not any(o.re_sfur_data.materialName == name for o in used):
-            entry = createCurveEmpty(f'Shell Fur {len(used):02d} ({name})', [('~TYPE', 'RE_SFUR_ENTRY')], None, panel.sFurCollection)
-            entry.re_sfur_data.materialName = name
-        clear_surface()
-        redraw(context)
-        return {'FINISHED'}
-
-
 class WM_OT_SFurClearComb(bpy.types.Operator):
     bl_idname = 're_sfur.clear_comb'
     bl_label = 'Discard Combing'
@@ -763,13 +800,26 @@ class SFurCombTool(bpy.types.WorkSpaceTool):
     )
 
     def bl_description(context, item, keymap):
-        return T('Comb, lengthen or shorten shell fur. Hold Shift to smooth, Ctrl to shorten. Stored on the mesh; the grooming texture is not changed')
+        return T('Plant, comb, lengthen or shorten shell fur. Hold Shift to smooth, Ctrl to shorten or pull out. Stored on the mesh; the grooming texture is not changed')
 
     def draw_settings(context, layout, tool):
         settings = context.scene.re_sfur_groom
+        canvas = plant.canvas.shown(context)
+        if canvas is not None:
+            plant.canvas.draw_brush(layout, settings, canvas)
+            return
         row = layout.row(align=True)
-        for brush, label in (('COMB', 'Comb'), ('LENGTH', 'Length'), ('SMOOTH', 'Smooth')):
+        row.use_property_split = False
+        for brush, label in (('PLANT', 'Plant'), ('COMB', 'Comb'), ('LENGTH', 'Length'), ('SMOOTH', 'Smooth'), ('MASK', 'Mask')):
             row.prop_enum(settings, 'groomBrush', brush, text=T(label))
+        if settings.groomBrush == 'PLANT':
+            prop(layout, settings, 'groomRadius')
+            plant.draw_brush(layout, settings)
+            return
+        if settings.groomBrush == 'MASK':
+            prop(layout, settings, 'groomRadius')
+            plant.mask.draw_brush(layout, settings)
+            return
         for name in ('groomRadius', 'groomStrength', 'groomLean', 'groomLineScale'):
             if name != 'groomLean' or settings.groomBrush == 'COMB':
                 prop(layout, settings, name)
@@ -809,6 +859,7 @@ def register_groom():
     for handlers, function in _handlers():
         if function not in handlers:
             handlers.append(function)
+    plant.register_plant()
 
 
 def unregister_groom():
@@ -820,5 +871,9 @@ def unregister_groom():
         bpy.types.SpaceView3D.draw_handler_remove(_draw_handle, 'WINDOW')
         _draw_handle = None
     bpy.utils.unregister_tool(SFurCombTool)
+    plant.unregister_plant()
     clear_surface()
     del bpy.types.Scene.re_sfur_groom
+
+
+from . import blender_sfur_plant as plant #it uses this module
