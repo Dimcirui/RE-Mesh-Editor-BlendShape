@@ -21,11 +21,28 @@ def bilinear_repeat(pixels, uv):
     return a * (1-f[:, 1:2]) + b * f[:, 1:2]
 
 
+def groom_from_vectors(vectors, tangent, bitangent, groom, flow, lengths=None, flow_follows=False):
+    """Replace the direction and length in sampled Grooming and FurFlow rows by painted
+    ones; None keeps the texture. flow_follows: the flow map is the grooming texture."""
+    groom, flow = groom.copy(), flow.copy()
+    if lengths is not None:
+        groom[:, 2] = lengths
+        if flow_follows:
+            flow[:, 2] = lengths
+    if vectors is None:
+        return groom, flow
+    xy = np.stack((np.sum(vectors*tangent, axis=1), np.sum(vectors*bitangent, axis=1)), axis=1)
+    xy /= np.maximum(np.linalg.norm(xy, axis=1, keepdims=True), 1)
+    groom[:, :2] = xy*.5+.5
+    flow[:, :2] = xy*.5+128/255
+    return groom, flow
+
+
 def generate_shells(position, normal, tangent, bitangent, groom, flow, count,
                     height, bend_root, bend, normal_rate, push, stand):
     """One result per outer shell; base surface is kept on the original object.
 
-    bitangent is the RE/D3D basis (opposite Blender's V-flipped UV bitangent).
+    bitangent is sign*cross(normal, tangent), the same as Blender's.
     Guards on zero-vector normalization are preview stability additions.
     """
     n = normalize(normal)

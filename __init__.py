@@ -180,6 +180,8 @@ from .modules.fbxskel.re_fbxskel_propertyGroups import (
 #sfur
 from .modules.sfur.blender_re_sfur import importSFurFile,exportSFurFile
 from .modules.sfur.blender_sfur_preview import WM_OT_RemoveSFurPreview,register_preview,unregister_preview
+from .modules.sfur.blender_sfur_groom import SFurCombItem,SFurGroomPropertyGroup,WM_OT_SFurComb,WM_OT_SFurStartComb,WM_OT_SFurClearComb,WM_OT_SFurSetupMesh,register_groom,unregister_groom
+from .modules.sfur.blender_sfur_bake import SFurBakeItem,WM_OT_SFurBake
 from .modules.sfur.re_sfur_operators import (
 	WM_OT_NewSFurHeader,
 	WM_OT_ReindexEntries,
@@ -1965,11 +1967,19 @@ classes = [
 	WM_OT_AddFurEntry,
 	WM_OT_ApplySFurToMeshCollection,
 	WM_OT_RemoveSFurPreview,
+	SFurCombItem,
+	WM_OT_SFurComb,
+	WM_OT_SFurStartComb,
+	WM_OT_SFurClearComb,
+	WM_OT_SFurSetupMesh,
+	SFurBakeItem,
+	WM_OT_SFurBake,
 	#ui panels
 	OBJECT_PT_SFurObjectModePanel,
 	OBJECT_PT_SFurEntryPanel,
 	#property groups
 	SFurEntryPropertyGroup,
+	SFurGroomPropertyGroup,
 	
 	#tex
 	#property groups
@@ -2162,6 +2172,7 @@ def register():
 	register_static_normals()
 	registerLivePreview()
 	register_preview()
+	register_groom()
 
 	#Blender 4.1 and higher drag and drop operators
 	if bpy.app.version >= (4, 1, 0):
@@ -2173,6 +2184,7 @@ def register():
 		
 	
 def unregister():
+	unregister_groom()
 	unregister_preview()
 	unregisterLivePreview()
 	del bpy.types.WindowManager.enableModFileTracking

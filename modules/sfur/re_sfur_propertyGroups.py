@@ -167,11 +167,24 @@ class SFurEntryPropertyGroup(bpy.types.PropertyGroup):
 		default = False,
 		update=update_preview,
 		)
+	#Holds both flags below, so version 5 entries saved before they were split keep their values
 	unknownFlag: IntProperty(
-		name = "Unknown Flags",
-		description = "",
+		name = "Flags",
 		default = 0,
 		min = 0,
-		max = 65536,
+		max = 65535,
+		)
+	shellBottomSave: BoolProperty(
+		name = "Shell Bottom Save",
+		description = "",
+		get = lambda self: bool(self.unknownFlag & 0xFF),
+		set = lambda self,value: setattr(self,"unknownFlag",(self.unknownFlag & ~0xFF) | int(value)),
+		)
+	isDisabled: BoolProperty(
+		name = "Is Disabled",
+		description = "",
+		get = lambda self: bool(self.unknownFlag >> 8),
+		set = lambda self,value: setattr(self,"unknownFlag",(self.unknownFlag & 0xFF) | int(value) << 8),
+		update=update_preview,
 		)
 	

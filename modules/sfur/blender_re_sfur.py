@@ -74,6 +74,7 @@ def findSFurPathFromMeshPath(meshPath,gameName = None):
 		".240423143":".5",#DD2NEW
 		".241111606":".5",#MHWILDS
 		".250925211":".5",#RE9
+		".260209350":".5",#ONIWOTS
 		}
 	sFurVersion = sFurVersionDict.get(meshVersion,None)
 	sFurPath = None
@@ -106,6 +107,8 @@ def importSFurFile(filePath,parentCollection = None):
 	sFurFile = readSFur(filePath)
 	sFurVersion = sFurFile.header.version
 	bpy.context.scene["REMeshLastImportedSFurVersion"] = sFurVersion
+	if sFurVersion == 4:#Only RE4 uses version 4; version 5 is shared by several games
+		bpy.context.scene.re_mdf_toolpanel.activeGame = "RE4"
 	fileName = os.path.splitext(os.path.split(filePath)[1])[0]
 	sFurCollection = createSFurCollection(fileName,parentCollection)
 	
@@ -128,7 +131,8 @@ def importSFurFile(filePath,parentCollection = None):
 		furObj.re_sfur_data.directWindForceScale = entry.directWindForceScale
 		furObj.re_sfur_data.isForceTwoSide = entry.isForceTwoSide
 		furObj.re_sfur_data.isForceAlphaTest = entry.isForceAlphaTest
-		furObj.re_sfur_data.unknownFlag = entry.padding
+		furObj.re_sfur_data.shellBottomSave = entry.shellBottomSave
+		furObj.re_sfur_data.isDisabled = entry.isDisabled
 		furObj.re_sfur_data.materialName = entry.materialName
 		furObj.re_sfur_data.groomingTexturePath = entry.groomingTexturePath
 	
@@ -179,7 +183,8 @@ def exportSFurFile(filepath,targetCollection):
 				entry.directWindForceScale = furObj.re_sfur_data.directWindForceScale
 				entry.isForceTwoSide = furObj.re_sfur_data.isForceTwoSide
 				entry.isForceAlphaTest = furObj.re_sfur_data.isForceAlphaTest
-				entry.padding = furObj.re_sfur_data.unknownFlag
+				entry.shellBottomSave = furObj.re_sfur_data.shellBottomSave
+				entry.isDisabled = furObj.re_sfur_data.isDisabled
 				entry.materialName = furObj.re_sfur_data.materialName
 				entry.groomingTexturePath = furObj.re_sfur_data.groomingTexturePath
 				

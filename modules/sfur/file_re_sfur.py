@@ -57,8 +57,8 @@ class SFurEntry():
 		self.directWindForceScale = 0.0
 		self.isForceTwoSide = False
 		self.isForceAlphaTest = False
-		self.padding = 0
-		self.unknOffset = 0#Version 4 only?
+		self.shellBottomSave = False
+		self.isDisabled = False
 		self.materialNameOffset = 0
 		self.materialName = "MATERIAL_NAME"
 		self.groomingTexturePathOffset = 0
@@ -68,6 +68,8 @@ class SFurEntry():
 	def read(self,file,version):
 		self.shellCount = read_uint(file)
 		self.shellThinType = read_uint(file)
+		if version < 5:#RE4
+			self.shellBottomSave = bool(read_uint(file))
 		self.groomingTexCoordType = read_uint(file)
 		self.shellHeight = read_float(file)
 		self.bendRate = read_float(file)
@@ -79,22 +81,28 @@ class SFurEntry():
 		self.damping = read_float(file)
 		self.gravityForceScale = read_float(file)
 		self.directWindForceScale = read_float(file)
-		self.isForceTwoSide = bool(read_ubyte(file))
-		self.isForceAlphaTest = bool(read_ubyte(file))
-		self.padding = read_ushort(file)
-		if version < 5:#WILDS
-			self.unknOffset = read_uint64(file)
+		if version < 5:
+			self.isDisabled = bool(read_uint(file))
+			read_uint(file)#padding
+		else:
+			self.isForceTwoSide = bool(read_ubyte(file))
+			self.isForceAlphaTest = bool(read_ubyte(file))
+			self.shellBottomSave = bool(read_ubyte(file))
+			self.isDisabled = bool(read_ubyte(file))
 		self.materialNameOffset = read_uint64(file)
 		self.groomingTexturePathOffset = read_uint64(file)
 		currentPos = file.tell()
 		file.seek(self.materialNameOffset)
 		self.materialName = read_unicode_string(file)
-		file.seek(self.groomingTexturePathOffset)
-		self.groomingTexturePath = read_unicode_string(file)
+		if self.groomingTexturePathOffset != 0:
+			file.seek(self.groomingTexturePathOffset)
+			self.groomingTexturePath = read_unicode_string(file)
 		file.seek(currentPos)
 	def write(self,file,version):
 		write_uint(file, self.shellCount)
 		write_uint(file, self.shellThinType)
+		if version < 5:#RE4
+			write_uint(file, int(self.shellBottomSave))
 		write_uint(file, self.groomingTexCoordType)
 		write_float(file, self.shellHeight)
 		write_float(file, self.bendRate)
@@ -106,11 +114,14 @@ class SFurEntry():
 		write_float(file, self.damping)
 		write_float(file, self.gravityForceScale)
 		write_float(file, self.directWindForceScale)
-		write_ubyte(file, int(self.isForceTwoSide))
-		write_ubyte(file, int(self.isForceAlphaTest))
-		write_ushort(file, self.padding)
-		if version < 5:#WILDS
-			write_uint64(file, self.unknOffset)
+		if version < 5:
+			write_uint(file, int(self.isDisabled))
+			write_uint(file, 0)
+		else:
+			write_ubyte(file, int(self.isForceTwoSide))
+			write_ubyte(file, int(self.isForceAlphaTest))
+			write_ubyte(file, int(self.shellBottomSave))
+			write_ubyte(file, int(self.isDisabled))
 		write_uint64(file, self.materialNameOffset)
 		write_uint64(file, self.groomingTexturePathOffset)
 		
@@ -133,17 +144,19 @@ class SFurFile():
 			self.furEntryList.append(entry)
 		
 	def gatherStrings(self):
-		stringOffsetDict = {}
+		#Like the vanilla files: every entry writes its own two strings, even when they repeat or are empty,
+		#and entries with the same name or texture point at its first copy (empty material names do not)
+		stringOffsetList = []
+		firstOffsetDict = {}
 		currentStringOffset = 0
-		for entry in self.furEntryList: 
-			if stringOffsetDict.get(entry.materialName,None) == None:
-				stringOffsetDict[entry.materialName] = currentStringOffset
-				currentStringOffset += len(entry.materialName)*2+2
-			if stringOffsetDict.get(entry.groomingTexturePath,None) == None:
-				stringOffsetDict[entry.groomingTexturePath] = currentStringOffset
-				currentStringOffset += len(entry.groomingTexturePath)*2+2
-		return stringOffsetDict
-	def recalculateHashesAndOffsets(self,stringOffsetDict):
+		for entry in self.furEntryList:
+			self.stringList += [entry.materialName,entry.groomingTexturePath]
+			stringOffsetList.append(firstOffsetDict.setdefault(entry.materialName,currentStringOffset) if entry.materialName else currentStringOffset)
+			currentStringOffset += len(entry.materialName)*2+2
+			stringOffsetList.append(firstOffsetDict.setdefault(entry.groomingTexturePath,currentStringOffset))
+			currentStringOffset += len(entry.groomingTexturePath)*2+2
+		return stringOffsetList
+	def recalculateHashesAndOffsets(self,stringOffsetList):
 		
 		self.header.matCount = len(self.furEntryList)
 		
@@ -154,19 +167,18 @@ class SFurFile():
 		currentEntryOffset = self.header.tblOffset + (self.header.matCount * 8)
 		stringTableOffset = currentEntryOffset + furEntrySize
 		self.header.offsetList.clear()
-		for entry in self.furEntryList:
-			entry.materialNameOffset = stringOffsetDict[entry.materialName] + stringTableOffset
-			entry.groomingTexturePathOffset = stringOffsetDict[entry.groomingTexturePath] + stringTableOffset
+		for index,entry in enumerate(self.furEntryList):
+			entry.materialNameOffset = stringOffsetList[index*2] + stringTableOffset
+			#0 = no grooming texture; vanilla files still keep the empty string in the table
+			entry.groomingTexturePathOffset = stringOffsetList[index*2+1] + stringTableOffset if entry.groomingTexturePath else 0
 			self.header.offsetList.append(currentEntryOffset)
 			currentEntryOffset += self.sizeData.SFUR_ENTRY_SIZE
-			
-		for string in stringOffsetDict.keys():
-			self.stringList.append(string)
 	def write(self,file,version):
 		self.header.version = version
 		self.sizeData = SIZEDATA(version)
-		stringOffsetDict = self.gatherStrings()
-		self.recalculateHashesAndOffsets(stringOffsetDict)
+		self.stringList.clear()
+		stringOffsetList = self.gatherStrings()
+		self.recalculateHashesAndOffsets(stringOffsetList)
 		self.header.write(file)
 		
 		print("Writing Fur Entries")

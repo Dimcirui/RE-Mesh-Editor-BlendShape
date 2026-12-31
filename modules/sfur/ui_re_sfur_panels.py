@@ -17,6 +17,62 @@ def tag_redraw(context, space_type="PROPERTIES", region_type="WINDOW"):
 						region.tag_redraw()
 
 		
+def draw_entry_settings(layout,re_sfur_data):
+	col = layout.column()
+	col.use_property_split = True
+	prop(col, re_sfur_data, "materialName")
+	prop(col, re_sfur_data, "groomingTexturePath")
+	prop(col, re_sfur_data, "shellCount")
+	prop(col, re_sfur_data, "shellThinType")
+	prop(col, re_sfur_data, "groomingTexCoordType")
+	prop(col, re_sfur_data, "shellHeight",slider = True)
+	prop(col, re_sfur_data, "bendRate",slider = True)
+	prop(col, re_sfur_data, "bendRootRate",slider = True)
+	prop(col, re_sfur_data, "normalTransformRate",slider = True)
+	prop(col, re_sfur_data, "stiffness",slider = True)
+	prop(col, re_sfur_data, "stiffnessDistribution",slider = True)
+	prop(col, re_sfur_data, "springCoefficient",slider = True)
+	prop(col, re_sfur_data, "damping",slider = True)
+	prop(col, re_sfur_data, "gravityForceScale",slider = True)
+	prop(col, re_sfur_data, "directWindForceScale",slider = True)
+	prop(col, re_sfur_data, "isForceTwoSide")
+	prop(col, re_sfur_data, "isForceAlphaTest")
+	prop(col, re_sfur_data, "shellBottomSave")
+	prop(col, re_sfur_data, "isDisabled")
+
+
+def draw_fur_mesh(layout,context):
+	"""Everything about the fur of the active mesh, in the sidebar and in Object properties."""
+	from .blender_sfur_groom import fur_entries,fur_slots,panel_mesh
+	from .blender_sfur_preview import draw_controls
+	entries = fur_entries(context)
+	obj = panel_mesh(context)
+	obj_entry = context.active_object if context.active_object is not None and context.active_object.get("~TYPE") == "RE_SFUR_ENTRY" else None
+	if obj is None and obj_entry is not None:
+		layout.label(text = T("No mesh uses this material."),icon = "INFO")
+		draw_entry_settings(layout,obj_entry.re_sfur_data)
+	elif obj is None:
+		layout.label(text = T("Select the fur mesh to see its settings."),icon = "INFO")
+	else:
+		layout.label(text = obj.name,icon = "MESH_DATA")
+		slots = fur_slots(obj,entries)
+		used = [entry for entry in dict.fromkeys(slots.values()) if entry is not None]
+		if not used:
+			layout.label(text = T("This mesh has no shell fur entry."),icon = "INFO")
+			op(layout, "re_sfur.setup_mesh",icon = "ADD")
+		else:
+			row = layout.row(align = True)
+			op(row, "re_sfur.start_comb",icon = "BRUSH_DATA")
+			op(row, "re_sfur.clear_comb",icon = "LOOP_BACK")
+			op(layout, "re_sfur.bake_groom",icon = "RENDER_STILL")
+			draw_controls(layout,context)
+		for entry in used:
+			header,body = layout.panel("re_sfur_settings_" + entry.name)
+			header.label(text = T("Fur Settings") + ": " + entry.re_sfur_data.materialName)
+			if body:
+				draw_entry_settings(body,entry.re_sfur_data)
+
+
 class OBJECT_PT_SFurObjectModePanel(Panel):
 	bl_label = "RE SFur Tools"
 	bl_idname = "OBJECT_PT_sfur_tools_panel"
@@ -34,13 +90,15 @@ class OBJECT_PT_SFurObjectModePanel(Panel):
 		layout = self.layout
 		scene = context.scene
 		re_mdf_toolpanel = scene.re_mdf_toolpanel
-		op(layout, "re_sfur.create_sfur_collection",icon = "COLLECTION_NEW")
-		layout.label(text = T("Active SFur Collection"))
-		prop_search(layout, re_mdf_toolpanel, "sFurCollection",bpy.data,"collections",icon = "COLLECTION_COLOR_08")
-		op(layout, "re_sfur.add_sfur_entry")
-		op(layout, "re_sfur.reindex_entries")
-		from .blender_sfur_preview import draw_controls
-		draw_controls(layout,context)
+		draw_fur_mesh(layout,context)
+		header,body = layout.panel("re_sfur_file",default_closed = True)
+		header.label(text = T("SFur File"))
+		if body:
+			op(body, "re_sfur.create_sfur_collection",icon = "COLLECTION_NEW")
+			body.label(text = T("Active SFur Collection"))
+			prop_search(body, re_mdf_toolpanel, "sFurCollection",bpy.data,"collections",icon = "COLLECTION_COLOR_08")
+			op(body, "re_sfur.add_sfur_entry")
+			op(body, "re_sfur.reindex_entries")
 		
 		
 		
@@ -55,42 +113,16 @@ class OBJECT_PT_SFurEntryPanel(Panel):
 	
 	@classmethod
 	def poll(self,context):
-		
 		obj = context.active_object if context else None
-		return obj is not None and obj.mode == "OBJECT" and obj.get("~TYPE",None) == "RE_SFUR_ENTRY" and not "HIDE_RE_MDF_EDITOR_PANEL" in context.scene
+		if obj is None or obj.mode != "OBJECT" or "HIDE_RE_MDF_EDITOR_PANEL" in context.scene:
+			return False
+		if obj.get("~TYPE",None) == "RE_SFUR_ENTRY":
+			return True
+		from .blender_sfur_groom import fur_entries,fur_slots,panel_mesh
+		mesh = panel_mesh(context)
+		return mesh is not None and any(entry is not None for entry in fur_slots(mesh,fur_entries(context)).values())
 
 	def draw(self, context):
 		layout = self.layout
-		obj = context.active_object
-		re_sfur_data = obj.re_sfur_data
 		layout.label(text = T("Static preview; wind and physics are not simulated."))
-		from .blender_sfur_preview import draw_controls
-		draw_controls(layout,context)
-		split = layout.split(factor=0.025)
-		col1 = split.column()
-		col2 = split.column()
-		split = layout.split(factor=0.01)
-		col3 = split.column()
-		col4 = split.column()
-		col4.alignment='RIGHT'
-		col4.use_property_split = True
-		
-		col4.separator()
-		prop(col4, re_sfur_data, "materialName")
-		prop(col4, re_sfur_data, "groomingTexturePath")
-		prop(col4, re_sfur_data, "shellCount")
-		prop(col4, re_sfur_data, "shellThinType")
-		prop(col4, re_sfur_data, "groomingTexCoordType")
-		prop(col4, re_sfur_data, "shellHeight",slider = True)
-		prop(col4, re_sfur_data, "bendRate",slider = True)
-		prop(col4, re_sfur_data, "bendRootRate",slider = True)
-		prop(col4, re_sfur_data, "normalTransformRate",slider = True)
-		prop(col4, re_sfur_data, "stiffness",slider = True)
-		prop(col4, re_sfur_data, "stiffnessDistribution",slider = True)
-		prop(col4, re_sfur_data, "springCoefficient",slider = True)
-		prop(col4, re_sfur_data, "damping",slider = True)
-		prop(col4, re_sfur_data, "gravityForceScale",slider = True)
-		prop(col4, re_sfur_data, "directWindForceScale",slider = True)
-		prop(col4, re_sfur_data, "isForceTwoSide")
-		prop(col4, re_sfur_data, "isForceAlphaTest")
-		prop(col4, re_sfur_data, "unknownFlag")
+		draw_fur_mesh(layout,context)

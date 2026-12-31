@@ -1305,8 +1305,10 @@ MHWILDS_LIVE_PROPS = set(["ChangeUV","UseAOSecondaryUV","OcclusionParam","AlphaA
 	"SecondaryEmitColor","AddColorUV","ToonEmissiveIntensity","FakeHighLight_Position","FakeHighLight_ScaleOffset","FakeHighLight_Color",
 	"FakeRefraction_Blend","Refraction_Index","UseOverRay_ColorLayer","ColorLayer_Mask_Width","ColorLayer_Mask_Fade","ColorLayer_Roughness"])
 MHWILDS_LIVE_PROPS.update(MHWILDS_MULTIBLEND_LIVE_PROPS)
-from .blender_mhwilds_fur import FUR_PROPS
-MHWILDS_LIVE_PROPS.update(FUR_PROPS)
+from .blender_mhwilds_fur import FUR_PROPS,ONI_LIVE_PROPS
+MHWILDS_LIVE_PROPS.update(FUR_PROPS|ONI_LIVE_PROPS)
+from .blender_re_fur_strand import LIVE_PROPS as STRAND_FUR_LIVE_PROPS
+MHWILDS_LIVE_PROPS.update(STRAND_FUR_LIVE_PROPS)
 from .blender_mhwilds_hair import HAIR_LIVE_PROPS
 MHWILDS_LIVE_PROPS.update(HAIR_LIVE_PROPS)
 MHWILDS_LIVE_PROPS.update({"ParallaxEmit_Blur","UV_Secondary_Blend","Use_SecodaryUV_DetailMask","UseAOSecondaryUV",

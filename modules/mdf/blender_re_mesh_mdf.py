@@ -249,6 +249,8 @@ from ..tex.blender_re_tex import loadTex
 from .blender_nodes_re_mdf import addImageNode,addTextureNode,addPropertyNode,dynamicColorMixLayerNodeGroup,getBentNormalNodeGroup,getDualUVMappingNodeGroup,getMHWildsSkinMappingNodeGroup,getMHWildsDetailMapNodeGroup,addMHWildsFakeSphereNodes,addMHWildsColorLayerNodes,addMHWildsPanoramaNodes,addMHWildsDetailLayerNodes,addMHWildsFilmNodes,addMHWildsFixedAlphaNodes,mhWildsFilmActive,mhWildsTextureNeeded,addMHWildsBlendNormalNodes,addMHWildsEmissiveNodes,addMHWildsBaseUVNodes,addMHWildsAONodes,addMHWildsSecondaryUVBlendNodes,addMHWildsAlphaAdjustNodes,addMHWildsAlphaCoverageNodes
 from ..ddsconv.directx.texconv import Texconv, unload_texconv
 from .blender_mhwilds_multiblend import addMHWildsMultiBlendNodes,addMHWildsMultiBlendEmissionMask
+from .blender_mhwilds_fur import is_noise_fur,fur_world_normal
+from .blender_re_fur_strand import is_strand_fur,strand_texture_needed
 from .blender_mhwilds_skin import isMHWildsSkinEdit,addMHWildsSkinTintNodes,addMHWildsSkinSSSNodes
 DEBUG_MODE = False
 def debugprint(string):
@@ -804,8 +806,15 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 						autoDetectedAlbedo = True
 						detectedAlbedo = True
 				isUsedTexture = textureType in usedTextureSet or (envAO and textureType == "OcclusionMap")
-				if gameName == "MHWILDS" and textureType in ("FurFlowMap","FurNoiseMap"):
-					isUsedTexture = "Fur_Density" in mdfMaterial.getPropertyDict()
+				isFurPattern = False
+				if textureType in ("FurFlowMap","FurNoiseMap") and gameName in ("MHWILDS","ONIWOTS"):
+					isUsedTexture = is_noise_fur(gameName,mdfMaterial.getPropertyDict())
+					isFurPattern = textureType == "FurNoiseMap"
+				elif is_strand_fur(gameName,mdfMaterial.getPropertyDict()):
+					strandNeeded = strand_texture_needed(textureType,mdfMaterial.getPropertyDict())
+					if strandNeeded != None:
+						isUsedTexture = strandNeeded
+						isFurPattern = textureType == "FurDetailMap"
 				if gameName == "MHWILDS":#Some MH Wilds slots only matter when the material turns their feature on
 					featureNeeded = mhWildsTextureNeeded(textureType,mdfMaterial.getPropertyDict())
 					if featureNeeded != None:
@@ -853,7 +862,7 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 							else:
 								raiseWarning(f"Could not find texture: {texture}, skipping...")
 						#Loading unused/disabled slots for inspection must not blank a valid preview.
-						if gameName == "MHWILDS" and textureType == "FurNoiseMap":
+						if isFurPattern:
 							if isUsedTexture:
 								blenderMaterial[MHWILDS_FUR_NOISE_MISSING_KEY] = texture
 						elif isUsedTexture or autoDetectedAlbedo:
@@ -1857,6 +1866,8 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 				addHairAOLiftNodes(nodeTree,matInfo)
 				from .blender_mhwilds_fur import add_fur_surface
 				add_fur_surface(nodeTree,matInfo)
+				from .blender_re_fur_strand import add_strand_surface
+				add_strand_surface(nodeTree,matInfo)
 				#Finish process by linking to bsdf shader
 				
 				
@@ -1926,13 +1937,18 @@ def importMDF(mdfFile,meshMaterialDict,loadUnusedTextures,loadUnusedProps,useBac
 					links.new(fresnelNode.outputs["Fac"],fresnelClampNode.inputs["Value"])
 					
 					matInfo["metallicNodeLayerGroup"].addMixLayer(fresnelClampNode.outputs["Result"])
+				if matInfo["gameName"] != "MHWILDS":
+					baseNormalLinks = nodeBSDF.inputs["Normal"].links
+					baseNormalSocket = baseNormalLinks[0].from_socket if len(baseNormalLinks) else None
+					furNormalSocket = fur_world_normal(nodeTree,matInfo,baseNormalSocket)
+					if furNormalSocket != baseNormalSocket:
+						links.new(furNormalSocket,nodeBSDF.inputs["Normal"])
 				if matInfo["gameName"] == "MHWILDS":
 					mappedNormalSocket = None
 					if normalVectorRotateNode != None:
 						mappedNormalSocket = normalVectorRotateNode.outputs["Vector"]
 					elif normalNode != None:
 						mappedNormalSocket = normalNode.outputs["Normal"]
-					from .blender_mhwilds_fur import fur_world_normal
 					mappedNormalSocket=fur_world_normal(nodeTree,matInfo,mappedNormalSocket)
 					if mappedNormalSocket is not None:links.new(mappedNormalSocket,nodeBSDF.inputs["Normal"])
 					#Same order as the shaders: thin film, panorama, then the FakeSphere add

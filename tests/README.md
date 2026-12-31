@@ -31,6 +31,9 @@ rows, import and fallback to the regular layout.
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_packed_masks_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_re4_skin_weights_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sf6_blendshape_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_preview_games_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_groom_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sfur_bake_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_image_to_dds_blender.py
 ```
 
@@ -82,6 +85,22 @@ rows, import and fallback to the regular layout.
   (v10, v13, v19, v21, v31), signed TransparentPriorityBias, flag edits that
   keep unnamed bits, shading type names per game, and the v51 RE9 entry
   (flags2 before shaderLODNum, two index lists per shader LOD).
+- `test_sfur_preview_games_blender.py`: `.sfur` fields and round trip (v4 and
+  v5, no grooming texture), RE4 / RE9 / Onimusha fur material nodes against the
+  shader formulas, shell geometry in those games, no shells on bare
+  faces, painted direction and length equal to a rebuild, automatic updates, missing fur pattern texture
+  and unsupported games reported.
+- `test_sfur_groom_blender.py`: shell fur comb tool: stroke direction, lean and
+  falloff, results independent of the number of steps, storage on the mesh,
+  rotated, posed and mirrored objects, direction lines equal to the preview's
+  shell direction, vertex-count modifiers reported, only fur faces combed,
+  start from the grooming texture, meshes chosen by the selection, shell fur
+  entry made from a material, length brush down to none and back, smoothing
+  across UV seams and on curved surfaces, unregister and register.
+- `test_sfur_bake_blender.py`: combed fur baked to TEX and read back (MH Wilds,
+  RE4, RE9, Onimusha), red along +U and green along +V, fur length kept from
+  the current texture or baked when painted, materials that shared a texture, overlapping UVs, texture
+  paths, FurFlowMap binding, shared Null textures refused. Windows only.
 - `test_image_to_dds_blender.py`: PNG, TGA and TIFF converted to linear and sRGB
   BC7 keep their stored values, sRGB mips are averaged in linear light, and file
   names pick the right default format. Windows only.
