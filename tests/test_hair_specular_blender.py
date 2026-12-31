@@ -21,7 +21,7 @@ def oracle(c,side,mirror):
     n=np.array([0,0,1.0]) if side=='front' else np.array([0,0,-1.0])
     incoming=n.copy()#orthographic camera looking straight at the face
     t=np.array([-1.0 if mirror else 1.0,0,0])
-    b=np.array([0,-1.0,0])#RE bitangent: +V in D3D UV space is -Y on this plane, on both faces
+    b=np.array([0,1.0,0])#RE bitangent: w*cross(N,T) of real meshes points along Blender's +V, +Y on this plane, on both faces
     norm=lambda v:v/np.linalg.norm(v)
     sat=lambda x:min(max(x,0.0),1.0)
     S=lambda x:sat(x)**2*(3-2*sat(x))

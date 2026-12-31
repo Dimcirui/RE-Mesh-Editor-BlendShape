@@ -74,7 +74,7 @@ def _lobe(k,direction,q,exponent,gate):
 	return k.math("MULTIPLY",k.math("MULTIPLY",k.smoothstep01(gate),k.smoothstep01(k.math("ADD",u,1.0,clamp = True))),k.math("POWER",sinTheta,exponent))
 
 def hairSpecularNodeGroup():
-	name = "REHairSpecular_v1"
+	name = "REHairSpecular_v2"
 	group = bpy.data.node_groups.get(name)
 	if group != None:
 		return group
@@ -96,18 +96,18 @@ def hairSpecularNodeGroup():
 	tangentNode.direction_type = "UV_MAP"
 	tangentNode.uv_map = "UVMap0"
 	t = k.vec("NORMALIZE",tangentNode.outputs["Tangent"])
-	#RE bitangent = w * cross(unflipped N, T). Imports flip V, so on front faces Blender's bitangent is the
-	#opposite of the RE one. Blender builds its bitangent from the facing normal (Cycles and EEVEE, measured),
-	#so on back faces the two agree. A normal map node on (0.5, 1, 0.5) supplies Blender's bitangent.
+	#RE bitangent = w * cross(unflipped N, T). In vanilla and exported meshes it points along +V as Blender
+	#shows it, on both faces. Blender builds its bitangent from the facing normal (Cycles and EEVEE, measured),
+	#so the two agree on front faces only. A normal map node on (0.5, 1, 0.5) supplies Blender's bitangent.
 	bitangentNode = k.nodes.new("ShaderNodeNormalMap")
 	bitangentNode.space = "TANGENT"
 	bitangentNode.uv_map = "UVMap0"
 	bitangentNode.inputs["Color"].default_value = (0.5,1.0,0.5,1.0)
 	cross = k.vec("CROSS_PRODUCT",n,t)
 	agrees = k.math("GREATER_THAN",k.vec("DOT_PRODUCT",bitangentNode.outputs["Normal"],cross),0.0)
-	#+1 when the RE bitangent is +cross(N, T): agreement flipped on front faces
-	sameAsCross = k.math("COMPARE",agrees,geometry.outputs["Backfacing"],0.5)
-	bitangent = k.vec("NORMALIZE",k.vec("SCALE",cross,scale = k.math("MULTIPLY_ADD",sameAsCross,2.0,-1.0)))
+	#-1 when the RE bitangent is -cross(N, T): agreement flipped on back faces
+	oppositeToCross = k.math("COMPARE",agrees,geometry.outputs["Backfacing"],0.5)
+	bitangent = k.vec("NORMALIZE",k.vec("SCALE",cross,scale = k.math("MULTIPLY_ADD",oppositeToCross,-2.0,1.0)))
 	#Flow direction: tangent-space HairFlowMap or the mesh bitangent
 	flow = k.separate(i["Hair Flow"])
 	fx,fy,fz = (k.math("MULTIPLY_ADD",flow[c],2.0,-HAIR_DECODE_OFFSET) for c in ("Red","Green","Blue"))
