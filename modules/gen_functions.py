@@ -223,6 +223,15 @@ def splitNativesPath(filePath):#Splits file path of RE Engine natives/platform f
 	except:
 		return None
 	
+def resolveNativesRoot(directory):#Accepts a game or mod folder, its natives folder, or the platform folder itself
+	def child(path,names):
+		if path == None or not os.path.isdir(path):
+			return None
+		folders = {entry.name.lower():entry.path for entry in os.scandir(path) if entry.is_dir()}
+		return next((folders[name] for name in names if name in folders),None)
+	natives = directory if os.path.basename(os.path.normpath(directory)).lower() == "natives" else child(directory,("natives",))
+	return child(natives,("stm","x64")) or directory
+
 def getAdjacentFileVersion(rootPath,fileType):
 	fileVersion = -1
 	search = wildCardFileSearch(os.path.join(glob.escape(rootPath),"*"+fileType+"*"))

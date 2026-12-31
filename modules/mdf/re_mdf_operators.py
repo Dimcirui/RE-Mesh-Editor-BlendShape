@@ -4,7 +4,7 @@ import os
 import json
 
 from bpy.types import Operator
-from ..gen_functions import raiseWarning,openFolder
+from ..gen_functions import raiseWarning,openFolder,resolveNativesRoot
 
 from .blender_re_mdf import createEmpty,reindexMaterials,createMDFCollection,checkNameUsage,buildMDF
 from .blender_re_mesh_mdf import importMDF
@@ -101,7 +101,7 @@ class WM_OT_ApplyMDFToMeshCollection(Operator):
 		
 		
 		
-		modDir = os.path.realpath(bpy.context.scene.re_mdf_toolpanel.modDirectory)
+		modDir = resolveNativesRoot(os.path.realpath(bpy.context.scene.re_mdf_toolpanel.modDirectory))
 		#removedMaterialSet = set()
 		if mdfCollection != None and meshCollection != None and os.path.isdir(modDir):
 			mdfFile = buildMDF(mdfCollection.name)

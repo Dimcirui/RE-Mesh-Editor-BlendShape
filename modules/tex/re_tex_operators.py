@@ -12,7 +12,7 @@ from .blender_re_tex import convertTexDDSList
 from .re_tex_propertyGroups import PNGConversionEntryPropertyGroup
 from ..mdf.file_re_mdf import getMDFVersionToGameName
 from .re_tex_utils import DDSToTex,ImageListToDDS,getDefaultDDSFormat
-from ..gen_functions import openFolder
+from ..gen_functions import openFolder,resolveNativesRoot
 import shutil
 #from .re_tex_utils import
 
@@ -250,7 +250,7 @@ class WM_OT_CopyConvertedTextures(Operator):
 	
 	def execute(self, context):
 		texDir = os.path.realpath(bpy.context.scene.re_mdf_toolpanel.textureDirectory)
-		modDir = os.path.realpath(bpy.context.scene.re_mdf_toolpanel.modDirectory)
+		modDir = resolveNativesRoot(os.path.realpath(bpy.context.scene.re_mdf_toolpanel.modDirectory))
 		convertedDir = os.path.join(texDir,"converted")
 		mdfCollection = bpy.context.scene.re_mdf_toolpanel.mdfCollection
 		pathDict = {}
