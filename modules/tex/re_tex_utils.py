@@ -270,6 +270,16 @@ def DDSToTex(ddsPathList, texVersion, outPath, streamingFlag=False, gameName=Non
             texFile = getTexFileFromDDS(ddsList, texVersion, streamingFlag, gameName)
             texFile.write(outPath)
 
+#Name endings of vanilla color textures, besides the ones with _alb. Compared with vanilla formats of 14 games.
+SRGB_NAME_ENDINGS = {"alpg", "bam", "emi", "flm", "iam", "im", "lut", "wind"}
+
+def getDefaultDDSFormat(fileName):
+    """Color textures need an sRGB format. Everything else stores data the game must read unchanged."""
+    name = os.path.splitext(os.path.basename(fileName))[0].lower()
+    if "_alb" in name or ("_" in name and name.rsplit("_", 1)[1] in SRGB_NAME_ENDINGS):
+        return "BC7_UNORM_SRGB"
+    return "BC7_UNORM"
+
 def ImageListToDDS(imageConvertList,outDir,generateMipMaps):
 
     texConv = Texconv()

@@ -299,6 +299,10 @@ class Texconv:
 
         if "SRGB" in dds_fmt:
             args += ['-srgb']
+        elif util.is_windows():
+            #PNG files are usually tagged sRGB. Linear maps (normals, masks) must keep their stored values.
+            #The Linux and macOS libraries do not know this option.
+            args += ['--ignore-srgb']
 
         if premultiplied_alpha:
             args += ['-pmalpha']
@@ -315,6 +319,12 @@ class Texconv:
                 temp_dds = os.path.join(temp_dir, base_name)
                 self.__image_to_cube(file, temp_dds, temp_args, cubemap_layout=cubemap_layout, verbose=verbose)
                 out = self.__texconv(temp_dds, args, out=out, verbose=verbose, allow_slow_codec=allow_slow_codec)
+        elif "SRGB" in dds_fmt and not no_mip:
+            #texconv averages mips in linear light, as vanilla textures do, only when the loaded image has an sRGB format.
+            #TGA, TIFF and untagged PNG files load without one, so they get it from an uncompressed DDS first.
+            with tempfile.TemporaryDirectory() as temp_dir:
+                self.__texconv(file, ['-f', 'R8G8B8A8_UNORM_SRGB', '-srgb', '-m', '1', '-ft', 'dds'], out=temp_dir, verbose=False)
+                out = self.__texconv(os.path.join(temp_dir, base_name), args, out=out, verbose=verbose, allow_slow_codec=allow_slow_codec)
         else:
             out = self.__texconv(file, args, out=out, verbose=verbose, allow_slow_codec=allow_slow_codec)
         name = os.path.join(out, base_name)

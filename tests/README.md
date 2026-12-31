@@ -31,6 +31,7 @@ rows, import and fallback to the regular layout.
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_mdf_packed_masks_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_re4_skin_weights_blender.py
 "<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_sf6_blendshape_blender.py
+"<path to>/blender.exe" --background --factory-startup --python-exit-code 1 --python tests/test_image_to_dds_blender.py
 ```
 
 - `test_meshfix_blender.py`: rotated custom normals on import, DD2 secondary
@@ -81,6 +82,9 @@ rows, import and fallback to the regular layout.
   (v10, v13, v19, v21, v31), signed TransparentPriorityBias, flag edits that
   keep unnamed bits, shading type names per game, and the v51 RE9 entry
   (flags2 before shaderLODNum, two index lists per shader LOD).
+- `test_image_to_dds_blender.py`: PNG, TGA and TIFF converted to linear and sRGB
+  BC7 keep their stored values, sRGB mips are averaged in linear light, and file
+  names pick the right default format. Windows only.
 
 `--factory-startup` keeps your own preferences and add-ons out of the run, and
 nothing is saved. The tests enable the add-on from this folder, so run them

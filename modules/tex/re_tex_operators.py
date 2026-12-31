@@ -11,7 +11,7 @@ from .file_re_tex import getTexVersionFromGameName
 from .blender_re_tex import convertTexDDSList
 from .re_tex_propertyGroups import PNGConversionEntryPropertyGroup
 from ..mdf.file_re_mdf import getMDFVersionToGameName
-from .re_tex_utils import DDSToTex,ImageListToDDS
+from .re_tex_utils import DDSToTex,ImageListToDDS,getDefaultDDSFormat
 from ..gen_functions import openFolder
 import shutil
 #from .re_tex_utils import
@@ -166,11 +166,7 @@ class WM_OT_PNGToTexConversionWindow(Operator):
 				if os.path.splitext(file.name)[1] in supportedImageExtensions:
 					item = self.fileList_items.add()
 					item.fileName = file.name
-					lowerFileName = item.fileName.lower()
-					if "_alb" in lowerFileName or "_emi." in lowerFileName:
-						item.ddsCompressionType = "BC7_UNORM_SRGB"
-					else:
-						item.ddsCompressionType = "BC7_UNORM"
+					item.ddsCompressionType = getDefaultDDSFormat(item.fileName)
 		
 		if len(self.fileList_items) == 0:
 			self.skipPrompt = True
